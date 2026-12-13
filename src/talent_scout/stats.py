@@ -1,12 +1,15 @@
 """Pure functions: no LLM, no I/O, fully unit-tested.
 
-M5 adds dedupe and the keyword relevance fallback. Salary, demand, skills and confidence
-rules (DESIGN.md section 7) are added in M6 and M7.
+Code computes every number in the brief (D15): dedupe, salary, demand, confidence and
+outlook signals live here. Skill merging (section 7.3) is added in M7.
 """
 
 import re
+from collections import Counter
+from datetime import datetime
 
-from talent_scout.models import Job
+from talent_scout import config
+from talent_scout.models import Job, MarketStats, SalaryStats
 
 _PUNCT = re.compile(r"[^\w\s]")
 _SPACES = re.compile(r"\s+")
@@ -78,3 +81,173 @@ def keyword_relevant(title: str, title_variants: list[str]) -> bool:
         if variant_words and variant_words <= title_words:
             return True
     return False
+
+
+# ---------- salary (section 7.1) ----------
+
+
+def to_annual(value: float, period: str = "year") -> float:
+    """Normalise a salary to a yearly figure (hourly x2080, daily x260, weekly x52, monthly x12)."""
+    if period not in config.ANNUAL_MULTIPLIERS:
+        raise ValueError(f"unknown salary period: {period}")
+    return value * config.ANNUAL_MULTIPLIERS[period]
+
+
+def salary_value(job: Job) -> float | None:
+    """One number per posting: the midpoint of a range, else whichever bound is given."""
+    if job.salary_min is not None and job.salary_max is not None:
+        return (job.salary_min + job.salary_max) / 2
+    return job.salary_min if job.salary_min is not None else job.salary_max
+
+
+def has_salary(job: Job) -> bool:
+    return job.salary_min is not None or job.salary_max is not None
+
+
+def median(values: list[float]) -> float | None:
+    return percentile(values, 50)
+
+
+def percentile(values: list[float], pct: float) -> float | None:
+    """Linear interpolation between closest ranks (the common 'inclusive' method). None if empty."""
+    if not values:
+        return None
+    ordered = sorted(values)
+    position = (len(ordered) - 1) * pct / 100
+    low = int(position)
+    high = min(low + 1, len(ordered) - 1)
+    return ordered[low] + (ordered[high] - ordered[low]) * (position - low)
+
+
+def remove_outliers(values: list[float]) -> tuple[list[float], int]:
+    """Drop values below 0.2x or above 5x the median of the whole set; return (kept, dropped count)."""
+    mid = median(values)
+    if mid is None:
+        return [], 0
+    low, high = mid * config.OUTLIER_LOW_FACTOR, mid * config.OUTLIER_HIGH_FACTOR
+    kept = [v for v in values if low <= v <= high]
+    return kept, len(values) - len(kept)
+
+
+def salary_stats(jobs: list[Job], currency: str) -> SalaryStats:
+    """Salary from real (employer-stated) figures only; Adzuna's predicted salaries are excluded and counted."""
+    predicted = [j for j in jobs if j.salary_is_predicted is True and has_salary(j)]
+    real = [j for j in jobs if j.salary_is_predicted is not True and has_salary(j)]
+    values: list[float] = []
+    for job in real:
+        value = salary_value(job)
+        if value is not None:
+            values.append(to_annual(value))  # Adzuna figures are annual already: a no-op kept for clarity
+    kept, dropped = remove_outliers(values)
+    return SalaryStats(
+        currency=currency,
+        median=_round(median(kept)),
+        p25=_round(percentile(kept, 25)),
+        p75=_round(percentile(kept, 75)),
+        n_disclosed=len(kept),
+        n_dropped_outliers=dropped,
+        n_predicted_excluded=len(predicted),
+        disclosure_share=share(len(kept), len(jobs)),
+    )
+
+
+# ---------- demand (section 7.2) ----------
+
+
+def share(part: int, whole: int) -> float:
+    """part / whole rounded to 3 decimals; 0 when there is nothing to divide."""
+    return round(part / whole, 3) if whole else 0.0
+
+
+def top_employers(jobs: list[Job]) -> tuple[list[tuple[str, int]], float]:
+    """Top 5 employers by posting count, and their share of ALL relevant postings (flags agency-heavy data).
+    Postings without a company are left out of the ranking but stay in the denominator."""
+    names: dict[str, str] = {}  # normalised key -> first display name seen
+    counts: Counter[str] = Counter()
+    for job in jobs:
+        key = normalise_company(job.company)
+        if key:
+            names.setdefault(key, (job.company or "").strip())
+            counts[key] += 1
+    top = [(names[key], n) for key, n in counts.most_common(config.TOP_EMPLOYERS_KEPT)]
+    return top, share(sum(n for _, n in top), len(jobs))
+
+
+def top_titles(jobs: list[Job]) -> list[tuple[str, int]]:
+    """Most common titles, grouping case and punctuation variants under the first form seen."""
+    names: dict[str, str] = {}
+    counts: Counter[str] = Counter()
+    for job in jobs:
+        key = normalise(job.title)
+        names.setdefault(key, job.title.strip())
+        counts[key] += 1
+    return [(names[key], n) for key, n in counts.most_common(config.TOP_TITLES_KEPT)]
+
+
+def posting_ages(jobs: list[Job], now: datetime) -> tuple[list[float], int]:
+    """Age in days of every dated posting (clamped at 0: a few carry slightly future timestamps),
+    and how many postings had no usable date."""
+    ages = [max(0.0, (now - job.created).total_seconds() / 86400) for job in jobs if job.created is not None]
+    return ages, len(jobs) - len(ages)
+
+
+def market_stats(jobs: list[Job], counts: dict[str, int], currency: str, now: datetime) -> MarketStats:
+    """All demand and salary statistics for the relevant postings."""
+    employers, concentration = top_employers(jobs)
+    ages, undated = posting_ages(jobs, now)
+    return MarketStats(
+        n_found=counts.get("found", len(jobs)),
+        n_unique=counts.get("unique", len(jobs)),
+        n_relevant=len(jobs),
+        top_employers=employers,
+        employer_concentration_top5=concentration,
+        median_age_days=_round(median(ages), 1),
+        share_posted_last_14d=share(sum(a <= config.RECENT_DAYS for a in ages), len(ages)) if ages else None,
+        share_older_30d=share(sum(a > config.LONG_OPEN_DAYS for a in ages), len(ages)) if ages else None,
+        n_undated=undated,
+        top_titles=top_titles(jobs),
+        salary=salary_stats(jobs, currency),
+    )
+
+
+# ---------- confidence (section 7.4; assigned by code, never by the LLM) ----------
+
+
+def level(n: int, high_min: int, medium_min: int) -> str:
+    if n >= high_min:
+        return "High"
+    if n >= medium_min:
+        return "Medium"
+    return "Low"
+
+
+def confidence(metric_ref: str, n_relevant: int, n_disclosed: int, n_skills_analysed: int) -> tuple[str, int]:
+    """(confidence label, n postings behind it) for one insight type."""
+    if metric_ref == "salary":
+        return level(n_disclosed, config.SALARY_HIGH_MIN, config.SALARY_MEDIUM_MIN), n_disclosed
+    if metric_ref == "skills":
+        # Never High: descriptions are 500-character snippets, so skills are under-counted (D11).
+        label = "Medium" if n_skills_analysed >= config.SKILLS_MEDIUM_MIN else "Low"
+        return label, n_skills_analysed
+    return level(n_relevant, config.GENERAL_HIGH_MIN, config.GENERAL_MEDIUM_MIN), n_relevant
+
+
+# ---------- hiring outlook signals (section 7.5; demand side only) ----------
+
+
+def outlook_signals(stats: MarketStats, skill_shares: list[float], target_postings: int) -> dict[str, float | int | None]:
+    """Numbers the LLM may cite when it picks the outlook label. No candidate-supply data exists,
+    so these are demand-side signals only."""
+    return {
+        "relevant_postings": stats.n_relevant,
+        "target_postings": target_postings,
+        "employer_concentration_top5": stats.employer_concentration_top5,
+        "share_older_30d": stats.share_older_30d,
+        "pay_disclosure_share": stats.salary.disclosure_share,
+        "skills_in_over_40pct_of_postings": sum(s > config.STRICT_SKILL_SHARE for s in skill_shares),
+    }
+
+
+def _round(value: float | None, digits: int = 0) -> float | None:
+    """Salaries to whole units, ages to one decimal: brief numbers stay readable and checkable."""
+    return None if value is None else round(value, digits)

@@ -1,0 +1,35 @@
+"""`compute_stats` node: code only. Every number in the brief comes from here or from skill counts."""
+
+from datetime import datetime, timezone
+
+from talent_scout import config, stats
+from talent_scout.state import State
+
+
+def compute_stats(state: State) -> dict:
+    jobs = state.get("jobs_relevant", [])
+    country = state["search_plan"].country_code
+    currency = config.COUNTRY_CURRENCY.get(country, "local currency")
+    result = stats.market_stats(jobs, state.get("counts", {}), currency, now=datetime.now(timezone.utc))
+
+    warnings = stats_warnings(result.n_undated, state["request"].currency, currency)
+    s = result.salary
+    salary_text = f"median {s.median:,.0f} {currency}" if s.median is not None else "no salary disclosed"
+    print(f"-> compute_stats: {result.n_relevant} relevant, {s.n_disclosed} real salaries ({salary_text}), "
+          f"{s.n_predicted_excluded} predicted excluded")
+    update: dict = {"stats": result}
+    if warnings:
+        update["errors"] = warnings
+    return update
+
+
+def stats_warnings(n_undated: int, requested_currency: str | None, currency: str) -> list[str]:
+    """Caveats for run notes. Pure function."""
+    warnings: list[str] = []
+    if n_undated:
+        warnings.append(f"{n_undated} postings had no date and were left out of the recency figures.")
+    requested = (requested_currency or "").strip().upper()
+    if requested and requested != currency:
+        # D13: never convert; say so instead.
+        warnings.append(f"Salaries are shown in {currency} (the search country's currency), not {requested}; no conversion is applied.")
+    return warnings

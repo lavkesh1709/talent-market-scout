@@ -125,6 +125,11 @@ class MarketStats(BaseModel):
     employer_concentration_top5: float = Field(description="Share of relevant postings from the top 5 employers, 0 to 1")
     median_age_days: float | None = Field(description="Median posting age in days; null if no dates")
     share_posted_last_14d: float | None = Field(description="Share of dated postings from the last 14 days, 0 to 1")
+    # The next two are needed by section 7.2 ("postings without a date are ... counted") and 7.5 (outlook signal).
+    share_older_30d: float | None = Field(
+        default=None, description="Share of dated postings older than 30 days, 0 to 1 (long-open roles)"
+    )
+    n_undated: int = Field(default=0, description="Relevant postings without a usable date, excluded from recency stats")
     top_titles: list[tuple[str, int]] = Field(description="Most common posting titles with counts, most first")
     salary: SalaryStats = Field(description="Salary statistics")
 

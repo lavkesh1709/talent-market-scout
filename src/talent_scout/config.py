@@ -44,6 +44,16 @@ SALARY_MEDIUM_MIN = 10
 SKILLS_MEDIUM_MIN = 15
 
 # --- Statistics rules (section 7) ---
+# One search = one country = one currency (D13); never converted.
+COUNTRY_CURRENCY = {
+    "at": "EUR", "au": "AUD", "be": "EUR", "br": "BRL", "ca": "CAD", "ch": "CHF", "de": "EUR", "es": "EUR",
+    "fr": "EUR", "gb": "GBP", "in": "INR", "it": "EUR", "mx": "MXN", "nl": "EUR", "nz": "NZD", "pl": "PLN",
+    "sg": "SGD", "us": "USD", "za": "ZAR",
+}
+# Multipliers to an annual figure (section 7.1). Adzuna returns annual figures, so "year" is used in practice.
+ANNUAL_MULTIPLIERS = {"hour": 2080, "day": 260, "week": 52, "month": 12, "year": 1}
+TOP_EMPLOYERS_KEPT = 5
+TOP_TITLES_KEPT = 10
 OUTLIER_LOW_FACTOR = 0.2   # drop salaries below 0.2x the median
 OUTLIER_HIGH_FACTOR = 5.0  # drop salaries above 5x the median
 TOP_SKILLS_KEPT = 15

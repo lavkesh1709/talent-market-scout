@@ -1,7 +1,7 @@
 """build_graph(): wires nodes and conditional edges (DESIGN.md 3.2).
 
-Built so far: clarification (M3), search + fetch loop (M4), dedupe/relevance/broaden (M5).
-`compute_stats` is a placeholder that ends the run; M6 replaces it.
+Built so far: clarification (M3), search + fetch loop (M4), dedupe/relevance/broaden (M5),
+statistics (M6). `analyze_batches` is a placeholder that ends the run; M7 replaces it.
 """
 
 import inspect
@@ -19,13 +19,14 @@ from talent_scout.nodes.filtering import dedupe_node, filter_relevance
 from talent_scout.nodes.finalize import finalize_no_data
 from talent_scout.nodes.intake import intake
 from talent_scout.nodes.plan import broaden_search, plan_search
+from talent_scout.nodes.stats_node import compute_stats
 from talent_scout.routing import route_after_agent, route_after_intake, route_enough
 from talent_scout.state import State
 
 
-def compute_stats_placeholder(state: State) -> dict:
-    """Replaced in M6 by compute_stats -> analyze_batches -> ... -> finalize."""
-    print(f"-> compute_stats: not built yet (M6); {len(state.get('jobs_relevant', []))} relevant postings ready")
+def analyze_batches_placeholder(state: State) -> dict:
+    """Replaced in M7 by analyze_batches -> synthesize_brief -> ... -> finalize."""
+    print("-> analyze_batches: not built yet (M7)")
     return {}
 
 
@@ -53,7 +54,8 @@ def build_graph(checkpointer: BaseCheckpointSaver | None = None) -> CompiledStat
     builder.add_node("dedupe", dedupe_node)
     builder.add_node("filter_relevance", filter_relevance)
     builder.add_node("broaden_search", broaden_search)
-    builder.add_node("compute_stats", compute_stats_placeholder)
+    builder.add_node("compute_stats", compute_stats)
+    builder.add_node("analyze_batches", analyze_batches_placeholder)
     builder.add_node("finalize_no_data", finalize_no_data)
 
     builder.add_edge(START, "intake")
@@ -74,7 +76,8 @@ def build_graph(checkpointer: BaseCheckpointSaver | None = None) -> CompiledStat
     # The broaden loop is this edge back into the fetch loop (at most MAX_BROADEN_RETRIES times).
     builder.add_edge("broaden_search", "agent_fetch")
 
-    builder.add_edge("compute_stats", END)
+    builder.add_edge("compute_stats", "analyze_batches")
+    builder.add_edge("analyze_batches", END)
     builder.add_edge("finalize_no_data", END)
 
     # A checkpointer is required for interrupt(): it saves the state at the pause so
