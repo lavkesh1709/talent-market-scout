@@ -143,7 +143,7 @@ You receive computed statistics as JSON. Write:
 - summary: 2 to 3 plain sentences: how much demand there is, what it pays (or that pay is rarely disclosed),
   and the main takeaway. If the search was widened to another location, say so in the summary.
 - insights: 3 to 8 insights, each ONE sentence with a metric_ref. Include at least one about volume, one about salary
-  and one about skills. Other metric_refs: recency, employers, pay_transparency.
+  and, if the skills list is not empty, one about skills. Other metric_refs: recency, employers, pay_transparency.
 - recommended_job_title: copy one title EXACTLY from top_titles (the most common clear title is usually best).
 - hiring_outlook: exactly one label (Favourable, Competitive or Hard to fill) and a reason of ONE sentence,
   at most 30 words, that cites at least one value from outlook_signals and says it is based on posting data only.

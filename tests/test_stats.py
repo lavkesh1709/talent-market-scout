@@ -189,3 +189,12 @@ def test_stats_warnings() -> None:
     assert stats_warnings(0, None, "INR") == []
     assert stats_warnings(0, "inr", "INR") == []  # same currency, different case: no warning
     assert stats_warnings(3, None, "GBP") == ["3 postings had no date and were left out of the recency figures."]
+    assert stats_warnings(0, None, "INR", n_relevant=config.MIN_RELEVANT_POSTINGS) == []
+
+
+def test_thin_data_gets_a_low_confidence_note_and_low_confidence_everywhere() -> None:
+    # Edge case 9: fewer than 15 relevant postings -> still a brief, all Low, and a note saying why.
+    assert stats_warnings(0, None, "INR", n_relevant=7) == [
+        "Only 7 relevant postings (fewer than 15), so every finding has Low confidence."]
+    for ref in ("volume", "recency", "employers", "salary", "skills", "pay_transparency"):
+        assert stats.confidence(ref, 7, 7, 7)[0] == "Low"

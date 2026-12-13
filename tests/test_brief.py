@@ -253,3 +253,47 @@ def test_validate_node_uses_the_widened_flag_from_broaden_log() -> None:
     state["broaden_log"] = ["Level 2 (...): widened location from Bangalore to all of India"]
     state["brief"] = assemble_brief(draft_for(state, summary="Demand is steady. Pay is rarely stated."), state)
     assert validate_brief(state)["validation_errors"] == ["The search was widened to all of India: say so in the summary."]
+
+
+# ---------- edge case 17: data source fully down ----------
+
+
+def test_adzuna_down_ends_with_an_insufficient_data_brief_naming_the_cause(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outputs_in_tmp: Path) -> None:
+    import httpx
+    from tenacity import wait_none
+
+    from talent_scout.tools.adzuna_client import AdzunaClient
+
+    sent: list[httpx.Request] = []
+
+    def refuse(request: httpx.Request) -> httpx.Response:
+        sent.append(request)
+        return httpx.Response(401, json={"exception": "AUTH_FAIL"})
+
+    client = AdzunaClient("id", "key", cache_dir=tmp_path / "cache", max_calls=12,
+                          http=httpx.Client(transport=httpx.MockTransport(refuse)), wait=wait_none())
+    monkeypatch.setattr(adzuna_tool, "_client", client)
+    use(FakeGateway([intake_result()], tool_replies=[tool_call("data analyst")]))
+    result = build_graph().invoke({"raw_request": "Data Analyst, Bangalore"}, {"configurable": {"thread_id": "down"}})
+
+    brief = result["final_brief"]
+    assert brief.status == "insufficient_data" and brief.hiring_outlook is None
+    assert "data source was unavailable" in brief.summary
+    assert result.get("broaden_count", 0) == 0  # no point broadening against a dead API
+    assert len(sent) == 1  # 401 is not retried
+    assert (outputs_in_tmp / "down" / "brief.md").exists()
+
+
+def test_window_lengths_are_data_so_they_may_be_quoted() -> None:
+    use(FakeGateway([]))
+    allowed = allowed_numbers(brief_input(bangalore_state()))
+    assert unknown_numbers("Most postings appeared in the last 14 days; few are older than 30 days.", allowed) == []
+
+
+def test_no_skills_insight_is_required_when_no_skills_were_found() -> None:
+    use(FakeGateway([]))
+    state = {**bangalore_state(), "skill_findings": []}
+    draft = draft_for(state)
+    draft.insights[2] = InsightDraft(statement="Most postings appeared recently.", metric_ref="recency")
+    assert brief_errors(assemble_brief(draft, state), allowed_numbers(brief_input(state))) == []

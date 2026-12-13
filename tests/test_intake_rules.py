@@ -3,7 +3,7 @@
 from fakes import intake_result
 from talent_scout.models import QA, HiringRequest
 from talent_scout.nodes.clarify import pair_answers
-from talent_scout.nodes.intake import apply_intake_rules, build_messages
+from talent_scout.nodes.intake import apply_intake_rules, build_messages, keep_unsupported_country
 from talent_scout.routing import route_after_intake
 
 # ---- apply_intake_rules ----
@@ -98,3 +98,26 @@ def test_single_string_answer_covers_all_questions() -> None:
 
 def test_none_answer_is_stored_as_empty() -> None:
     assert pair_answers(["Q?"], None)[0].answer == ""
+
+
+# ---------- edge case 6: the model may not pick a country for the user ----------
+
+
+def test_an_unasked_country_swap_is_reverted() -> None:
+    lagos = HiringRequest(role="Data Analyst", location_text="Lagos", country_code="ng")
+    london = HiringRequest(role="Data Analyst", location_text="London", country_code="gb")
+    idk = [QA(question="Which supported country?", answer="idk")]
+    kept = keep_unsupported_country(london, lagos, idk)
+    assert kept.country_code == "ng" and kept.location_text == "Lagos"
+
+
+def test_a_swap_the_user_asked_for_is_kept() -> None:
+    lagos = HiringRequest(role="Data Analyst", location_text="Lagos", country_code="ng")
+    for answer, new in [("London please", HiringRequest(role="Data Analyst", location_text="London", country_code="gb")),
+                        ("try the United Kingdom", HiringRequest(role="Data Analyst", location_text=None, country_code="gb")),
+                        ("ZA", HiringRequest(role="Data Analyst", location_text=None, country_code="za"))]:
+        assert keep_unsupported_country(new, lagos, [QA(question="Which?", answer=answer)]) is new
+    # nothing to guard on the first pass, or when the old country was supported
+    assert keep_unsupported_country(lagos, None, []) is lagos
+    pune = HiringRequest(role="Data Analyst", location_text="Pune", country_code="in")
+    assert keep_unsupported_country(pune, HiringRequest(role="Data Analyst", country_code="gb"), []) is pune

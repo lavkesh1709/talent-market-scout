@@ -38,6 +38,15 @@ pytest
 
 Tests never touch the network (it is blocked in `tests/conftest.py`): Adzuna is replayed from `fixtures/`, and the LLM is a fake.
 
+The run matrix makes **live** calls: 11 varied requests with scripted answers (clear, ambiguous role and location, non-US city, typos, one-word role, niche role, generic role, unsupported country, remote-only, non-English), printed as a pass/fail table and saved to [docs/run_matrix_results.md](docs/run_matrix_results.md):
+
+```bash
+python scripts/run_matrix.py          # all cases
+python scripts/run_matrix.py 2 9      # only cases 2 and 9
+```
+
+Last run: 11 of 11 passed, 117 LLM calls, 19 live Adzuna calls (the rest from cache), 16 to 107 seconds per case.
+
 ## LLM notes
 
 - **Temperature with Gemini 3+.** The code calls `init_chat_model(LLM_MODEL, temperature=0)` so that providers which honour temperature stay deterministic. Gemini 3+ models use fixed sampling and ignore it; `langchain-google-genai` then emits a `UserWarning` ("...the sampling parameter(s) temperature will be ignored") on every call. `llm.py` suppresses exactly that warning and nothing else.
@@ -55,5 +64,7 @@ Tests never touch the network (it is blocked in `tests/conftest.py`): Adzuna is 
 - `route_after_intake` has a third outcome, `finalize_no_data`, for a request that still cannot be searched after the clarification rounds (no role, or a country Adzuna does not cover; edge case 6). The design asks for a clean stop but its graph had no edge for it.
 - Broaden level 2 widens a city or region search straight to the whole country (DESIGN.md says one step, city to its state). Adzuna results carry no reliable "state of this city", so the step is country-wide; the run notes say "widened location from X to all of Y". If the search is already country-wide, level 2 removes the date limit instead.
 - `MarketStats` has two extra fields the design's rules need but its model lacked: `share_older_30d` (outlook signal, section 7.5) and `n_undated` (postings without a date are "counted", section 7.2).
+- An unsupported country is replaced only by a place the user names in an answer. In testing, the model answered "idk" for "Data Analyst, Lagos" by searching London; code now reverts such a swap, so the run ends with an insufficient-data brief (edge case 6).
+- A skills insight is required only when skills were found; nursing snippets, for example, often name none.
 - `Brief` has one extra field, `skill_counts` (top skills with posting counts and shares), and the Markdown shows it as a table. It lets a reader check every skill figure in the text ("SQL in 4 of 50 postings"); agreed during M8.
 - The relevance filter always keeps titles that are plainly the requested role ("Data Analyst", "Sr. Data Analyst", "Data Analyst II"), whatever the LLM answers; the LLM decides only the grey zone. In testing, Gemini occasionally left such titles out when listing numbers. Relevance is always judged against the user's role, never against titles added by broadening.

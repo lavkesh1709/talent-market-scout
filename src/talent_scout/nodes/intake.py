@@ -4,11 +4,13 @@ The LLM understands the text; code then enforces the hard rules (`apply_intake_r
 so the routing decision never depends on the model following every instruction.
 """
 
+import re
+
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from talent_scout import config
 from talent_scout.llm import get_gateway
-from talent_scout.models import QA, IntakeResult
+from talent_scout.models import QA, HiringRequest, IntakeResult
 from talent_scout.prompts import INTAKE_FINAL_ROUND, INTAKE_SYSTEM, INTAKE_USER
 from talent_scout.state import State
 
@@ -22,7 +24,9 @@ def intake(state: State) -> dict:
     final_round = rounds >= config.MAX_CLARIFY_ROUNDS
     messages = build_messages(state.get("raw_request", ""), state.get("clarifications", []), final_round)
 
-    result = apply_intake_rules(get_gateway().call_structured(IntakeResult, messages), final_round)
+    raw = get_gateway().call_structured(IntakeResult, messages)
+    raw.request = keep_unsupported_country(raw.request, state.get("request"), state.get("clarifications", []))
+    result = apply_intake_rules(raw, final_round)
 
     update: dict = {"request": result.request, "is_clear": result.is_clear, "pending_questions": result.questions}
     if result.is_clear:
@@ -37,6 +41,29 @@ def intake(state: State) -> dict:
     status = "clear" if result.is_clear else f"{len(result.questions)} question(s)"
     print(f"-> intake (round {rounds + 1}): {result.request.role} / {result.request.location_text} [{status}]")
     return update
+
+
+def keep_unsupported_country(new: HiringRequest, previous: HiringRequest | None, clarifications: list[QA]) -> HiringRequest:
+    """Edge case 6: only the user may swap an unsupported country for a supported one.
+
+    In testing, the model answered "idk" with London for "Data Analyst, Lagos". A switch is kept
+    only if an answer names the new place (its city, country name or code); otherwise the old
+    country stays, and route_after_intake ends the run cleanly instead of searching somewhere unasked.
+    """
+    old = (previous.country_code or "").lower() if previous else ""
+    if not old or old in config.SUPPORTED_COUNTRIES or new.country_code == old:
+        return new
+    answers = " ".join(qa.answer for qa in clarifications).lower()
+    names = [new.location_text, config.COUNTRY_NAMES.get(new.country_code or "", ""), new.country_code]
+    if any(name and _mentions(answers, name) for name in names):
+        return new
+    return new.model_copy(update={"country_code": old, "location_text": previous.location_text,
+                                  "location_scope": previous.location_scope})
+
+
+def _mentions(text: str, name: str) -> bool:
+    """Whole-word match, so 'us' is not found inside 'focus'."""
+    return re.search(rf"\b{re.escape(name.lower())}\b", text) is not None
 
 
 def build_messages(raw_request: str, clarifications: list[QA], final_round: bool) -> list:

@@ -10,6 +10,7 @@ with the SAME thread_id, so the checkpointer continues exactly where it stopped.
 
 import sys
 import uuid
+from collections.abc import Callable
 
 from langgraph.types import Command
 
@@ -36,13 +37,14 @@ def ask(questions: list[str], round_no: int) -> list[str]:
     return answers
 
 
-def run(raw_request: str) -> dict:
+def run(raw_request: str, answer: Callable[[list[str], int], list[str] | str] = ask) -> dict:
+    """Run one request to the end. `answer` replies to each pause (the CLI asks the user; the run matrix scripts it)."""
     graph = build_graph()
     config = {"configurable": {"thread_id": str(uuid.uuid4())}}
     result = graph.invoke({"raw_request": raw_request}, config)
     while "__interrupt__" in result:
         payload = result["__interrupt__"][0].value
-        answers = ask(payload["questions"], payload["round"])
+        answers = answer(payload["questions"], payload["round"])
         result = graph.invoke(Command(resume=answers), config)  # same thread_id: resume, not restart
     return result
 

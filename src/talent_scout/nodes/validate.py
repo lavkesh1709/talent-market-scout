@@ -51,7 +51,9 @@ def brief_errors(brief: Brief, allowed: set[float], widened_to: str | None = Non
     if not 3 <= len(brief.insights) <= 8:
         errors.append(f"Write 3 to 8 insights (there are {len(brief.insights)}).")
     refs = {i.metric_ref for i in brief.insights}
-    for needed in ("volume", "salary", "skills"):
+    # A skills insight is required only when skills were found (nurse snippets, for example, often name none).
+    needed_refs = ("volume", "salary", "skills") if brief.skill_counts else ("volume", "salary")
+    for needed in needed_refs:
         if needed not in refs:
             errors.append(f"Add an insight with metric_ref '{needed}'.")
 

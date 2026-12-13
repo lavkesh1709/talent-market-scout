@@ -75,8 +75,11 @@ def brief_input(state: State) -> dict[str, Any]:
         "country": config.COUNTRY_NAMES.get(plan.country_code, plan.country_code),
         "postings": {"found": s.n_found, "unique": s.n_unique, "relevant": s.n_relevant,
                      "analysed_for_skills": skills_analysed(state)},
-        "recency": {"median_age_days": s.median_age_days, "posted_last_14_days_pct": pct(s.share_posted_last_14d),
-                    "older_than_30_days_pct": pct(s.share_older_30d), "postings_without_date": s.n_undated},
+        # The window lengths are values too, so "posted in the last 14 days" passes the number check.
+        "recency": {"median_age_days": s.median_age_days, "recent_window_days": config.RECENT_DAYS,
+                    "posted_last_14_days_pct": pct(s.share_posted_last_14d),
+                    "long_open_days": config.LONG_OPEN_DAYS, "older_than_30_days_pct": pct(s.share_older_30d),
+                    "postings_without_date": s.n_undated},
         "employers": {"top5": [{"name": n, "postings": c} for n, c in s.top_employers],
                       "top5_share_pct": pct(s.employer_concentration_top5)},
         "salary": {"currency": s.salary.currency, "period": "year", "n_disclosed": s.salary.n_disclosed,

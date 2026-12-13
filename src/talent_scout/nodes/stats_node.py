@@ -12,7 +12,7 @@ def compute_stats(state: State) -> dict:
     currency = config.COUNTRY_CURRENCY.get(country, "local currency")
     result = stats.market_stats(jobs, state.get("counts", {}), currency, now=datetime.now(timezone.utc))
 
-    warnings = stats_warnings(result.n_undated, state["request"].currency, currency)
+    warnings = stats_warnings(result.n_undated, state["request"].currency, currency, result.n_relevant)
     s = result.salary
     salary_text = f"median {s.median:,.0f} {currency}" if s.median is not None else "no salary disclosed"
     print(f"-> compute_stats: {result.n_relevant} relevant, {s.n_disclosed} real salaries ({salary_text}), "
@@ -23,9 +23,13 @@ def compute_stats(state: State) -> dict:
     return update
 
 
-def stats_warnings(n_undated: int, requested_currency: str | None, currency: str) -> list[str]:
+def stats_warnings(n_undated: int, requested_currency: str | None, currency: str, n_relevant: int = 0) -> list[str]:
     """Caveats for run notes. Pure function."""
     warnings: list[str] = []
+    if 0 < n_relevant < config.MIN_RELEVANT_POSTINGS:
+        # Edge case 9: thin data still gets a brief, but the reader must know why everything is Low confidence.
+        warnings.append(f"Only {n_relevant} relevant postings (fewer than {config.MIN_RELEVANT_POSTINGS}), "
+                        "so every finding has Low confidence.")
     if n_undated:
         warnings.append(f"{n_undated} postings had no date and were left out of the recency figures.")
     requested = (requested_currency or "").strip().upper()
