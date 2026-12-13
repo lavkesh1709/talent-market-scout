@@ -38,3 +38,26 @@ def route_after_agent(state: State) -> Literal["execute_tools", "dedupe"]:
     if has_calls and state.get("tool_call_count", 0) < config.MAX_TOOL_CALLS_PER_ROUND:
         return "execute_tools"
     return "dedupe"
+
+
+def route_enough(state: State) -> Literal["broaden_search", "finalize_no_data", "compute_stats"]:
+    """Enough relevant postings? (DESIGN.md 5.7)
+
+    - Fewer than MIN_RELEVANT_POSTINGS and broadening retries left -> broaden_search,
+      unless Adzuna can no longer be called (quota or per-run cap): searching again cannot help.
+    - Still zero relevant postings -> finalize_no_data (no brief can be honest without data, D8).
+    - Otherwise -> compute_stats (1 to 14 postings continue with Low confidence, D9).
+    """
+    relevant = len(state.get("jobs_relevant", []))
+    can_broaden = state.get("broaden_count", 0) < config.MAX_BROADEN_RETRIES and not adzuna_blocked(state)
+    if relevant < config.MIN_RELEVANT_POSTINGS and can_broaden:
+        return "broaden_search"
+    if relevant == 0:
+        return "finalize_no_data"
+    return "compute_stats"
+
+
+def adzuna_blocked(state: State) -> bool:
+    """True when an error says no more Adzuna calls are possible in this run."""
+    blocked_markers = ("quota exhausted", "call limit for this run")
+    return any(marker in error for error in state.get("errors", []) for marker in blocked_markers)

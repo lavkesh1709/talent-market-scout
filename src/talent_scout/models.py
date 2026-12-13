@@ -140,6 +140,16 @@ class PostingSkills(BaseModel):
     )
 
 
+class RelevanceResult(BaseModel):
+    """LLM output of `filter_relevance` for one batch of numbered titles."""
+
+    relevant_ids: list[str] = Field(
+        default_factory=list,
+        description="Numbers of the titles that are the requested role (same job family, seniority respected). "
+        "Copy the numbers exactly; leave out everything else",
+    )
+
+
 class SkillCount(BaseModel):
     skill: str = Field(description="Canonical skill name")
     count: int = Field(description="Number of postings mentioning it (once per posting)")

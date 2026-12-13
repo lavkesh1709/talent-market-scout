@@ -103,7 +103,8 @@ def test_unsupported_country_ends_cleanly_after_asking() -> None:
     result = graph.invoke(Command(resume="Nigeria only"), thread("t5"))
     assert "__interrupt__" not in result
     assert any("Adzuna covers only" in e for e in result["errors"])
-    assert result["markdown"].startswith("# No brief")
+    assert result["final_brief"].status == "insufficient_data"
+    assert result["final_brief"].summary.startswith("No search was run")
 
 
 def test_threads_are_independent() -> None:

@@ -79,6 +79,9 @@ class AdzunaClient:
 
     # ---- public API ----
 
+    def close(self) -> None:
+        self._http.close()
+
     def fetch(
         self, what: str, where: str, country: str, page: int = 1, max_days_old: int | None = None
     ) -> FetchResult:

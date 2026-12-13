@@ -17,6 +17,7 @@ from talent_scout.config import ConfigError, load_settings
 from talent_scout.graph import build_graph
 from talent_scout.llm import LLMError, LLMGateway, set_gateway
 from talent_scout.tools.adzuna_tool import calls_used as adzuna_calls_used
+from talent_scout.tools.adzuna_tool import close_client
 
 
 def read_line(prompt: str) -> str:
@@ -60,8 +61,14 @@ def print_summary(result: dict, llm_calls: int) -> None:
     if plan is not None:
         print(f"Search plan: {plan.title_variants} | where='{plan.where}' | {plan.country_code} | "
               f"last {plan.max_days_old} days | target {plan.target_postings}")
-        jobs = result.get("jobs_raw", [])
-        print(f"Postings fetched: {len(jobs)} ({result.get('tool_call_count', 0)} tool calls)")
+        counts = result.get("counts", {})
+        print(f"Postings: {counts.get('found', 0)} found, {counts.get('unique', 0)} unique, "
+              f"{counts.get('relevant', 0)} relevant")
+    for step in result.get("broaden_log", []):
+        print(f"Broadened: {step}")
+    brief = result.get("final_brief")
+    if brief is not None:
+        print(f"Brief status: {brief.status}. {brief.summary}")
     for error in result.get("errors", []):
         print(f"Note: {error}")
     print(f"LLM calls used: {llm_calls}")
@@ -94,6 +101,7 @@ def main(argv: list[str]) -> int:
         print("\nCancelled.", file=sys.stderr)
         return 130
     print_summary(result, gateway.calls)
+    close_client()
     return 0
 
 

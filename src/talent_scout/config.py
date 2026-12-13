@@ -19,6 +19,12 @@ TARGET_POSTINGS = 100
 DEFAULT_MAX_DAYS_OLD = 30
 MAX_TOOL_CALLS_PER_ROUND = 6
 
+# Relevance filter: distinct titles per LLM call. Titles are short, so big batches keep calls low (section 2.1).
+RELEVANCE_BATCH_SIZE = 150
+
+# Briefs are written to outputs/<thread_id>/brief.json and brief.md (git-ignored).
+OUTPUT_DIR = "outputs"
+
 # --- Brief validation loop (D6) ---
 MAX_BRIEF_ATTEMPTS = 3
 

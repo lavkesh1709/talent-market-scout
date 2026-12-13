@@ -1,5 +1,6 @@
 """Test doubles: a scripted LLM gateway and an Adzuna client that replays fixtures."""
 
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -10,7 +11,7 @@ from pydantic import BaseModel
 from tenacity import wait_none
 
 from conftest import load_fixture
-from talent_scout.models import HiringRequest, IntakeResult, SearchPlan
+from talent_scout.models import HiringRequest, IntakeResult, RelevanceResult, SearchPlan
 from talent_scout.tools.adzuna_client import AdzunaClient
 
 
@@ -26,6 +27,7 @@ class FakeGateway:
         outputs: list[BaseModel | Callable[[list], BaseModel]],
         plan: SearchPlan | None = None,
         tool_replies: list[AIMessage] | None = None,
+        relevance: Callable[[str], bool] | Exception | None = None,
     ) -> None:
         self.outputs = list(outputs)
         self.plan = plan or SearchPlan(title_variants=["data analyst"], where="Bangalore", country_code="in")
@@ -34,11 +36,21 @@ class FakeGateway:
         self.calls = 0
         self.plan_calls = 0
         self.tool_prompts: list[list[BaseMessage]] = []
+        # relevance: a predicate on each title (default: every title is relevant), or an exception to raise
+        self.relevance = relevance
+        self.relevance_calls = 0
 
     def call_structured(self, schema: type[BaseModel], messages: list) -> BaseModel:
         if schema is SearchPlan:
             self.plan_calls += 1
             return self.plan
+        if schema is RelevanceResult:
+            self.relevance_calls += 1
+            if isinstance(self.relevance, Exception):
+                raise self.relevance
+            keep = self.relevance or (lambda title: True)
+            numbered = re.findall(r"^(\d+)\. (.*)$", messages[-1].content, flags=re.M)
+            return RelevanceResult(relevant_ids=[n for n, title in numbered if keep(title)])
         self.calls += 1
         self.prompts.append(messages)
         output = self.outputs.pop(0)

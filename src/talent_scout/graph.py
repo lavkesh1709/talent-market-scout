@@ -1,7 +1,7 @@
 """build_graph(): wires nodes and conditional edges (DESIGN.md 3.2).
 
-Built so far: clarification (M3) and search + fetch loop (M4).
-`dedupe` and `finalize_no_data` are placeholders that end the run; M5 replaces them.
+Built so far: clarification (M3), search + fetch loop (M4), dedupe/relevance/broaden (M5).
+`compute_stats` is a placeholder that ends the run; M6 replaces it.
 """
 
 import inspect
@@ -15,24 +15,18 @@ from langgraph.graph.state import CompiledStateGraph
 from talent_scout import models
 from talent_scout.nodes.clarify import ask_user
 from talent_scout.nodes.fetch import agent_fetch, execute_tools
+from talent_scout.nodes.filtering import dedupe_node, filter_relevance
+from talent_scout.nodes.finalize import finalize_no_data
 from talent_scout.nodes.intake import intake
-from talent_scout.nodes.plan import plan_search
-from talent_scout.routing import route_after_agent, route_after_intake
+from talent_scout.nodes.plan import broaden_search, plan_search
+from talent_scout.routing import route_after_agent, route_after_intake, route_enough
 from talent_scout.state import State
 
 
-def dedupe_placeholder(state: State) -> dict:
-    """Replaced in M5 by dedupe -> filter_relevance -> route_enough -> ..."""
-    jobs = state.get("jobs_raw", [])
-    print(f"-> fetch finished: {len(jobs)} postings in state, {len({j.id for j in jobs})} unique ids (dedupe comes in M5)")
+def compute_stats_placeholder(state: State) -> dict:
+    """Replaced in M6 by compute_stats -> analyze_batches -> ... -> finalize."""
+    print(f"-> compute_stats: not built yet (M6); {len(state.get('jobs_relevant', []))} relevant postings ready")
     return {}
-
-
-def finalize_no_data_placeholder(state: State) -> dict:
-    """Replaced in M5 by the real finalize_no_data (insufficient_data brief)."""
-    reason = "; ".join(state.get("errors", [])) or "Nothing to search."
-    print(f"-> finalize_no_data: {reason}")
-    return {"markdown": f"# No brief\n\n{reason}\n"}
 
 
 def make_checkpointer() -> MemorySaver:
@@ -56,8 +50,11 @@ def build_graph(checkpointer: BaseCheckpointSaver | None = None) -> CompiledStat
     builder.add_node("plan_search", plan_search)
     builder.add_node("agent_fetch", agent_fetch)
     builder.add_node("execute_tools", execute_tools)
-    builder.add_node("dedupe", dedupe_placeholder)
-    builder.add_node("finalize_no_data", finalize_no_data_placeholder)
+    builder.add_node("dedupe", dedupe_node)
+    builder.add_node("filter_relevance", filter_relevance)
+    builder.add_node("broaden_search", broaden_search)
+    builder.add_node("compute_stats", compute_stats_placeholder)
+    builder.add_node("finalize_no_data", finalize_no_data)
 
     builder.add_edge(START, "intake")
     # Decision 1: clarify, search, or stop (see routing.route_after_intake).
@@ -71,7 +68,13 @@ def build_graph(checkpointer: BaseCheckpointSaver | None = None) -> CompiledStat
     builder.add_conditional_edges("agent_fetch", route_after_agent, ["execute_tools", "dedupe"])
     builder.add_edge("execute_tools", "agent_fetch")
 
-    builder.add_edge("dedupe", END)
+    builder.add_edge("dedupe", "filter_relevance")
+    # Decision 2: enough relevant postings? Broaden and fetch again, give up, or analyse.
+    builder.add_conditional_edges("filter_relevance", route_enough, ["broaden_search", "finalize_no_data", "compute_stats"])
+    # The broaden loop is this edge back into the fetch loop (at most MAX_BROADEN_RETRIES times).
+    builder.add_edge("broaden_search", "agent_fetch")
+
+    builder.add_edge("compute_stats", END)
     builder.add_edge("finalize_no_data", END)
 
     # A checkpointer is required for interrupt(): it saves the state at the pause so
