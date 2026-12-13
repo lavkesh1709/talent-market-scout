@@ -1,7 +1,7 @@
 """build_graph(): wires nodes and conditional edges (DESIGN.md 3.2).
 
-M3 builds the clarification part for real. `plan_search` and `finalize_no_data` are
-placeholders that end the run; M4 and M5 replace them with the real nodes.
+Built so far: clarification (M3) and search + fetch loop (M4).
+`dedupe` and `finalize_no_data` are placeholders that end the run; M5 replaces them.
 """
 
 import inspect
@@ -14,14 +14,17 @@ from langgraph.graph.state import CompiledStateGraph
 
 from talent_scout import models
 from talent_scout.nodes.clarify import ask_user
+from talent_scout.nodes.fetch import agent_fetch, execute_tools
 from talent_scout.nodes.intake import intake
-from talent_scout.routing import route_after_intake
+from talent_scout.nodes.plan import plan_search
+from talent_scout.routing import route_after_agent, route_after_intake
 from talent_scout.state import State
 
 
-def plan_search_placeholder(state: State) -> dict:
-    """Replaced in M4 by plan_search -> agent_fetch -> ... -> finalize."""
-    print("-> plan_search: not built yet (M4); stopping after intake")
+def dedupe_placeholder(state: State) -> dict:
+    """Replaced in M5 by dedupe -> filter_relevance -> route_enough -> ..."""
+    jobs = state.get("jobs_raw", [])
+    print(f"-> fetch finished: {len(jobs)} postings in state, {len({j.id for j in jobs})} unique ids (dedupe comes in M5)")
     return {}
 
 
@@ -50,7 +53,10 @@ def build_graph(checkpointer: BaseCheckpointSaver | None = None) -> CompiledStat
     builder = StateGraph(State)
     builder.add_node("intake", intake)
     builder.add_node("ask_user", ask_user)
-    builder.add_node("plan_search", plan_search_placeholder)
+    builder.add_node("plan_search", plan_search)
+    builder.add_node("agent_fetch", agent_fetch)
+    builder.add_node("execute_tools", execute_tools)
+    builder.add_node("dedupe", dedupe_placeholder)
     builder.add_node("finalize_no_data", finalize_no_data_placeholder)
 
     builder.add_edge(START, "intake")
@@ -58,7 +64,14 @@ def build_graph(checkpointer: BaseCheckpointSaver | None = None) -> CompiledStat
     builder.add_conditional_edges("intake", route_after_intake, ["ask_user", "plan_search", "finalize_no_data"])
     # The clarification loop is this edge, not a loop inside a node.
     builder.add_edge("ask_user", "intake")
-    builder.add_edge("plan_search", END)
+
+    builder.add_edge("plan_search", "agent_fetch")
+    # Tool loop: the model asks for searches, execute_tools runs them, the model sees the
+    # summaries and decides again; route_after_agent ends the loop (see routing).
+    builder.add_conditional_edges("agent_fetch", route_after_agent, ["execute_tools", "dedupe"])
+    builder.add_edge("execute_tools", "agent_fetch")
+
+    builder.add_edge("dedupe", END)
     builder.add_edge("finalize_no_data", END)
 
     # A checkpointer is required for interrupt(): it saves the state at the pause so

@@ -29,6 +29,11 @@ def get_client() -> AdzunaClient:
     return _client
 
 
+def calls_used() -> int:
+    """Live Adzuna requests made in this process (0 if the client was never needed)."""
+    return _client.calls_made if _client is not None else 0
+
+
 def summarize(what: str, where: str, page: int, result: FetchResult) -> str:
     """Short, model-readable outcome of one search page (no posting text)."""
     if result.error:

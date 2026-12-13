@@ -16,6 +16,7 @@ from langgraph.types import Command
 from talent_scout.config import ConfigError, load_settings
 from talent_scout.graph import build_graph
 from talent_scout.llm import LLMError, LLMGateway, set_gateway
+from talent_scout.tools.adzuna_tool import calls_used as adzuna_calls_used
 
 
 def read_line(prompt: str) -> str:
@@ -47,7 +48,7 @@ def run(raw_request: str) -> dict:
 
 def print_summary(result: dict, llm_calls: int) -> None:
     request = result.get("request")
-    print("\n=== Intake result ===")
+    print("\n=== Result ===")
     if request is not None:
         print(f"Role: {request.role} | Location: {request.location_text} ({request.location_scope}, {request.country_code})")
         print(f"Seniority: {request.seniority} | Work mode: {request.work_mode}")
@@ -55,9 +56,16 @@ def print_summary(result: dict, llm_calls: int) -> None:
         print(f"Asked: {qa.question}\n  Answer: {qa.answer or '(no answer)'}")
     for assumption in result.get("assumptions", []):
         print(f"Assumption: {assumption}")
+    plan = result.get("search_plan")
+    if plan is not None:
+        print(f"Search plan: {plan.title_variants} | where='{plan.where}' | {plan.country_code} | "
+              f"last {plan.max_days_old} days | target {plan.target_postings}")
+        jobs = result.get("jobs_raw", [])
+        print(f"Postings fetched: {len(jobs)} ({result.get('tool_call_count', 0)} tool calls)")
     for error in result.get("errors", []):
         print(f"Note: {error}")
     print(f"LLM calls used: {llm_calls}")
+    print(f"Adzuna calls used: {adzuna_calls_used()}")
 
 
 def main(argv: list[str]) -> int:
@@ -80,6 +88,7 @@ def main(argv: list[str]) -> int:
     except LLMError as exc:
         print(f"\nStopped: {exc}", file=sys.stderr)
         print(f"LLM calls used: {gateway.calls}", file=sys.stderr)
+        print(f"Adzuna calls used: {adzuna_calls_used()}", file=sys.stderr)
         return 2
     except KeyboardInterrupt:
         print("\nCancelled.", file=sys.stderr)

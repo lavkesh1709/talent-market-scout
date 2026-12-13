@@ -24,3 +24,17 @@ def route_after_intake(state: State) -> Literal["ask_user", "plan_search", "fina
     if request is None or not request.role or request.country_code not in config.SUPPORTED_COUNTRIES:
         return "finalize_no_data"
     return "plan_search"
+
+
+def route_after_agent(state: State) -> Literal["execute_tools", "dedupe"]:
+    """Run the model's tool calls, or leave the fetch loop.
+
+    Leave when the model made no tool call (it decided it has enough) or when this round's
+    tool-call budget is used up, so a model that never stops cannot loop forever (D5).
+    """
+    messages = state.get("messages", [])
+    last = messages[-1] if messages else None
+    has_calls = bool(getattr(last, "tool_calls", None))
+    if has_calls and state.get("tool_call_count", 0) < config.MAX_TOOL_CALLS_PER_ROUND:
+        return "execute_tools"
+    return "dedupe"

@@ -24,7 +24,9 @@ python run.py "Data Analyst, Bangalore"   # clear: no questions
 python run.py "Engineer, Texas"           # ambiguous: the agent asks, you answer, it resumes
 ```
 
-If the request is unclear, the agent pauses and asks 1 to 3 questions (at most 2 rounds); vague answers are replaced by defaults, which are listed as assumptions. Missing or invalid keys stop the program at startup with a one-line message. Each run prints `LLM calls used: N`.
+If the request is unclear, the agent pauses and asks 1 to 3 questions (at most 2 rounds); vague answers are replaced by defaults, which are listed as assumptions. Missing or invalid keys stop the program at startup with a one-line message. Each run prints `LLM calls used: N` and `Adzuna calls used: N`.
+
+Adzuna calls are budgeted: successful responses are cached in `.cache/adzuna/` (a repeated search costs nothing), and a run never makes more than `MAX_ADZUNA_CALLS_PER_RUN` live calls (default 12; set it lower for a trial key, e.g. `MAX_ADZUNA_CALLS_PER_RUN=3 python run.py ...`). When the cap is hit, the agent stops searching and continues with what it has.
 
 ## Tests
 

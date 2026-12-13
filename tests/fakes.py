@@ -1,26 +1,79 @@
-"""Test doubles for the LLM gateway, so graph tests run without any LLM call."""
+"""Test doubles: a scripted LLM gateway and an Adzuna client that replays fixtures."""
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
+import httpx
+from langchain_core.messages import AIMessage, BaseMessage
 from pydantic import BaseModel
+from tenacity import wait_none
 
-from talent_scout.models import HiringRequest, IntakeResult
+from conftest import load_fixture
+from talent_scout.models import HiringRequest, IntakeResult, SearchPlan
+from talent_scout.tools.adzuna_client import AdzunaClient
 
 
 class FakeGateway:
-    """Returns scripted outputs in order and records every prompt it received."""
+    """Scripted LLM. Intake outputs are given in order; plans and tool replies have defaults.
 
-    def __init__(self, outputs: list[BaseModel | Callable[[list], BaseModel]]) -> None:
+    `calls`/`prompts` record intake calls only (as the M3 tests expect);
+    plan and tool calls are recorded separately.
+    """
+
+    def __init__(
+        self,
+        outputs: list[BaseModel | Callable[[list], BaseModel]],
+        plan: SearchPlan | None = None,
+        tool_replies: list[AIMessage] | None = None,
+    ) -> None:
         self.outputs = list(outputs)
+        self.plan = plan or SearchPlan(title_variants=["data analyst"], where="Bangalore", country_code="in")
+        self.tool_replies = list(tool_replies or [])
         self.prompts: list[list[Any]] = []
         self.calls = 0
+        self.plan_calls = 0
+        self.tool_prompts: list[list[BaseMessage]] = []
 
     def call_structured(self, schema: type[BaseModel], messages: list) -> BaseModel:
+        if schema is SearchPlan:
+            self.plan_calls += 1
+            return self.plan
         self.calls += 1
         self.prompts.append(messages)
         output = self.outputs.pop(0)
         return output(messages) if callable(output) else output
+
+    def call_with_tools(self, tools: list, messages: list[BaseMessage]) -> AIMessage:
+        self.tool_prompts.append(messages)
+        if self.tool_replies:
+            return self.tool_replies.pop(0)
+        return AIMessage("Done searching.")  # no tool call: the fetch loop ends
+
+
+def tool_call(what: str, page: int = 1, country: str = "in", where: str = "Bangalore", call_id: str = "c1",
+              max_days_old: int | None = 30) -> AIMessage:
+    """An AI message asking for one search_jobs call."""
+    args = {"what": what, "where": where, "country": country, "page": page, "max_days_old": max_days_old}
+    return AIMessage("", tool_calls=[{"name": "search_jobs", "args": args, "id": call_id, "type": "tool_call"}])
+
+
+def fixture_client(tmp_path: Path, max_calls: int = 12) -> tuple[AdzunaClient, list[httpx.Request]]:
+    """Real AdzunaClient whose HTTP layer serves saved fixtures: page 1 and 2 of the Bangalore search,
+    and the zero-results page for anything else."""
+    pages = {1: load_fixture("in_data_analyst_bangalore_p1")["body"], 2: load_fixture("in_data_analyst_bangalore_p2")["body"]}
+    empty = load_fixture("gb_zero_results")["body"]
+    sent: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(request)
+        page = int(request.url.path.rsplit("/", 1)[-1])
+        is_main = request.url.params.get("what") == "data analyst"
+        return httpx.Response(200, json=pages.get(page, empty) if is_main else empty)
+
+    client = AdzunaClient("id", "key", cache_dir=tmp_path / "cache", max_calls=max_calls,
+                          http=httpx.Client(transport=httpx.MockTransport(handler)), wait=wait_none())
+    return client, sent
 
 
 def intake_result(

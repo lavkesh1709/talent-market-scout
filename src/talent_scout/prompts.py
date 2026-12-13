@@ -60,3 +60,37 @@ Questions already asked and the user's answers:
 <<<ANSWERS
 {answers}
 ANSWERS>>>"""
+
+PLAN_SYSTEM = """You plan job-board searches for market research on one role in one place.
+
+Return a SearchPlan:
+- title_variants: 2 to 5 job titles employers actually use for this role, main title first, lowercase,
+  no locations in them. Respect seniority if given (e.g. "senior data analyst"). Do not drift to other roles:
+  for "Data Analyst" use e.g. "data analyst", "business data analyst", "reporting analyst", not "data scientist".
+- where: the city or region to search, in plain English (e.g. "Bangalore", "Texas"); empty string to search the whole country.
+- country_code: the two-letter code given in the request.
+- max_days_old: 30 unless told otherwise. target_postings: 100.
+"""
+
+PLAN_USER = """Request (JSON): {request}
+Assumptions already made: {assumptions}"""
+
+FETCH_SYSTEM = """You collect job postings for market research by calling the search_jobs tool.
+
+Rules:
+- Use exactly the country code, location and date window from the plan.
+- Start with the first title, page 1. Each page returns up to 50 postings.
+- If a result says "more pages available" and fewer than the target postings have been collected, fetch the next page
+  of the same title. Otherwise move to the next title.
+- Stop when about the target number of postings has been collected, when every title has been tried, or when a tool
+  result starts with "ERROR" and mentions a quota, key or call limit. To stop, reply with one short sentence and no tool call.
+- Make at most {max_calls} tool calls in total. One call per message is enough.
+"""
+
+FETCH_START = """Search plan:
+- titles to try, in order: {titles}
+- where: "{where}"
+- country: "{country}"
+- max_days_old: {max_days_old}
+- target postings: {target}
+Begin."""
