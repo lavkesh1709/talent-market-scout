@@ -81,3 +81,9 @@ def test_repr_hides_secrets() -> None:
     text = repr(load_settings(VALID_ENV))
     for secret in ("id123", "key456", "g-secret"):
         assert secret not in text
+
+
+def test_country_names_cover_exactly_the_supported_countries() -> None:
+    from talent_scout.config import COUNTRY_NAMES, SUPPORTED_COUNTRIES
+
+    assert set(COUNTRY_NAMES) == SUPPORTED_COUNTRIES

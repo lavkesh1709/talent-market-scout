@@ -20,13 +20,27 @@ The default LLM is Google Gemini (`LLM_MODEL=google_genai:gemini-3.5-flash-lite`
 ## Run
 
 ```bash
-python run.py
+python run.py "Data Analyst, Bangalore"   # clear: no questions
+python run.py "Engineer, Texas"           # ambiguous: the agent asks, you answer, it resumes
 ```
 
-Missing or invalid keys stop the program at startup with a one-line message.
+If the request is unclear, the agent pauses and asks 1 to 3 questions (at most 2 rounds); vague answers are replaced by defaults, which are listed as assumptions. Missing or invalid keys stop the program at startup with a one-line message. Each run prints `LLM calls used: N`.
 
 ## Tests
 
 ```bash
 pytest
 ```
+
+Tests never touch the network (it is blocked in `tests/conftest.py`): Adzuna is replayed from `fixtures/`, and the LLM is a fake.
+
+## LLM notes
+
+- **Temperature with Gemini 3+.** The code calls `init_chat_model(LLM_MODEL, temperature=0)` so that providers which honour temperature stay deterministic. Gemini 3+ models use fixed sampling and ignore it; `langchain-google-genai` then emits a `UserWarning` ("...the sampling parameter(s) temperature will be ignored") on every call. `llm.py` suppresses exactly that warning and nothing else.
+- **One retry layer.** The provider's built-in retries are switched off and `llm.py` retries rate limits, server and network errors itself (4 attempts, exponential backoff), so quota use is predictable. A persistent rate limit ends the run with "LLM quota exhausted; try later or switch LLM_MODEL".
+- **Checkpointer types.** Recent LangGraph versions only restore allow-listed types from a checkpoint; `graph.make_checkpointer()` registers every model in `models.py`, so resuming a paused run keeps working.
+
+## Differences from DESIGN.md
+
+- Python 3.10+ instead of 3.11+.
+- `route_after_intake` has a third outcome, `finalize_no_data`, for a request that still cannot be searched after the clarification rounds (no role, or a country Adzuna does not cover; edge case 6). The design asks for a clean stop but its graph had no edge for it.

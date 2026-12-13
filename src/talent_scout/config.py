@@ -60,6 +60,14 @@ SUPPORTED_COUNTRIES = frozenset({
     "in", "it", "mx", "nl", "nz", "pl", "sg", "us", "za",
 })
 
+# Country names for prompts, so the model can map a place to a code. Same keys as SUPPORTED_COUNTRIES.
+COUNTRY_NAMES = {
+    "at": "Austria", "au": "Australia", "be": "Belgium", "br": "Brazil", "ca": "Canada",
+    "ch": "Switzerland", "de": "Germany", "es": "Spain", "fr": "France", "gb": "United Kingdom",
+    "in": "India", "it": "Italy", "mx": "Mexico", "nl": "Netherlands", "nz": "New Zealand",
+    "pl": "Poland", "sg": "Singapore", "us": "United States", "za": "South Africa",
+}
+
 # --- LLM calls (section 2.1, free-tier friendly) ---
 LLM_MAX_ATTEMPTS = 4
 

@@ -1,20 +1,92 @@
-"""CLI entry point. For now (M0) it only checks configuration; the graph is wired in from M3."""
+"""CLI entry point.
+
+Usage:  python run.py "Data Analyst, Bangalore"     (or run without arguments to be asked)
+
+How pause and resume work (DESIGN.md 9): every run gets one thread_id. When the graph
+reaches ask_user it pauses and `invoke` returns a result containing "__interrupt__".
+We print the questions, read the answers, and call invoke(Command(resume=answers))
+with the SAME thread_id, so the checkpointer continues exactly where it stopped.
+"""
 
 import sys
+import uuid
+
+from langgraph.types import Command
 
 from talent_scout.config import ConfigError, load_settings
+from talent_scout.graph import build_graph
+from talent_scout.llm import LLMError, LLMGateway, set_gateway
 
 
-def main() -> int:
+def read_line(prompt: str) -> str:
+    try:
+        return input(prompt)
+    except EOFError:  # piped input ran out: treat as an empty answer
+        return ""
+
+
+def ask(questions: list[str], round_no: int) -> list[str]:
+    print(f"\nI need a bit more detail (round {round_no}):")
+    answers = []
+    for i, question in enumerate(questions, start=1):
+        print(f"  {i}. {question}")
+        answers.append(read_line("     > "))
+    return answers
+
+
+def run(raw_request: str) -> dict:
+    graph = build_graph()
+    config = {"configurable": {"thread_id": str(uuid.uuid4())}}
+    result = graph.invoke({"raw_request": raw_request}, config)
+    while "__interrupt__" in result:
+        payload = result["__interrupt__"][0].value
+        answers = ask(payload["questions"], payload["round"])
+        result = graph.invoke(Command(resume=answers), config)  # same thread_id: resume, not restart
+    return result
+
+
+def print_summary(result: dict, llm_calls: int) -> None:
+    request = result.get("request")
+    print("\n=== Intake result ===")
+    if request is not None:
+        print(f"Role: {request.role} | Location: {request.location_text} ({request.location_scope}, {request.country_code})")
+        print(f"Seniority: {request.seniority} | Work mode: {request.work_mode}")
+    for qa in result.get("clarifications", []):
+        print(f"Asked: {qa.question}\n  Answer: {qa.answer or '(no answer)'}")
+    for assumption in result.get("assumptions", []):
+        print(f"Assumption: {assumption}")
+    for error in result.get("errors", []):
+        print(f"Note: {error}")
+    print(f"LLM calls used: {llm_calls}")
+
+
+def main(argv: list[str]) -> int:
     try:
         settings = load_settings()
     except ConfigError as exc:
         # Fail fast with one clear line, not a stack trace (edge case 24).
         print(f"Configuration error: {exc}", file=sys.stderr)
         return 1
-    print(f"Configuration OK (LLM_MODEL={settings.llm_model}). The agent graph is not built yet.")
+
+    raw_request = " ".join(argv).strip() or read_line("Hiring request (role and location): ").strip()
+    if not raw_request:
+        print("Please describe the role and location, e.g. \"Data Analyst, Bangalore\".", file=sys.stderr)
+        return 1
+
+    gateway = LLMGateway(settings.llm_model, settings.llm_min_interval_seconds)
+    set_gateway(gateway)
+    try:
+        result = run(raw_request)
+    except LLMError as exc:
+        print(f"\nStopped: {exc}", file=sys.stderr)
+        print(f"LLM calls used: {gateway.calls}", file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        print("\nCancelled.", file=sys.stderr)
+        return 130
+    print_summary(result, gateway.calls)
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

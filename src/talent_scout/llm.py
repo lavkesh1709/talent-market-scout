@@ -1,0 +1,147 @@
+"""Single gateway for every LLM call (DESIGN.md 2.1).
+
+Why one gateway: free-tier quotas are small, so every call goes through the same
+throttle (minimum interval), the same retry policy, and the same per-run counter.
+The model is chosen by LLM_MODEL ("provider:model"); nothing here is provider-specific
+except how to turn off the provider's own retries, so there is exactly one retry layer.
+"""
+
+import time
+import warnings
+from collections.abc import Callable
+from typing import Any, TypeVar
+
+from langchain.chat_models import init_chat_model
+from langchain_core.exceptions import (
+    ModelAPIError,
+    ModelAuthenticationError,
+    ModelConnectionError,
+    ModelNotFoundError,
+    ModelPermissionDeniedError,
+    ModelRateLimitError,
+    ModelTimeoutError,
+)
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import BaseMessage
+from pydantic import BaseModel
+from tenacity import Retrying, retry_if_exception_type, stop_after_attempt, wait_exponential_jitter
+from tenacity.wait import wait_base
+
+from talent_scout import config
+
+# Gemini 3+ models use fixed sampling and ignore temperature; langchain-google-genai warns
+# about it on every call ("...the sampling parameter(s) temperature will be ignored.").
+# We still pass temperature=0 so other providers stay deterministic, and hide only that
+# one warning. See README "LLM notes".
+TEMPERATURE_WARNING = r".*sampling parameter\(s\) temperature will be ignored"
+warnings.filterwarnings("ignore", message=TEMPERATURE_WARNING, category=UserWarning)
+
+QUOTA_MESSAGE = "LLM quota exhausted; try later or switch LLM_MODEL"
+
+# Errors where another attempt can succeed: rate limits, 5xx, network, timeouts.
+TRANSIENT_ERRORS = (ModelRateLimitError, ModelAPIError, ModelConnectionError, ModelTimeoutError)
+# Errors that need the user to fix something.
+SETUP_ERRORS = (ModelAuthenticationError, ModelPermissionDeniedError, ModelNotFoundError)
+
+# Our retry loop is the only one: switch off each provider's built-in retries.
+# (Google's SDK treats 0 as "use the default", so 1 means "no retries" there.)
+_NO_PROVIDER_RETRIES = {"google_genai": {"max_retries": 1}, "openai": {"max_retries": 0}, "anthropic": {"max_retries": 0}}
+
+T = TypeVar("T", bound=BaseModel)
+
+
+class LLMError(Exception):
+    """An LLM call failed for good. The message is user-facing."""
+
+
+class LLMGateway:
+    """Holds the model, the throttle clock and the call counter for one run."""
+
+    def __init__(
+        self,
+        model_name: str,
+        min_interval_seconds: float = 0.0,
+        model: BaseChatModel | None = None,
+        wait: wait_base | None = None,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self.model_name = model_name
+        self.min_interval_seconds = min_interval_seconds
+        self.calls = 0  # requests sent to the provider, retries included (each one spends quota)
+        self._model = model  # tests inject a fake model
+        self._wait = wait or wait_exponential_jitter(initial=5, max=40)
+        self._sleep = sleep
+        self._last_call_at: float | None = None
+
+    @property
+    def model(self) -> BaseChatModel:
+        if self._model is None:
+            provider = self.model_name.split(":", 1)[0]
+            self._model = init_chat_model(self.model_name, temperature=0, **_NO_PROVIDER_RETRIES.get(provider, {}))
+        return self._model
+
+    def call_structured(self, schema: type[T], messages: list[BaseMessage]) -> T:
+        """One structured-output call: returns a validated `schema` instance or raises LLMError."""
+        runnable = self.model.with_structured_output(schema)
+        result = self._invoke(lambda: runnable.invoke(messages))
+        if not isinstance(result, schema):
+            raise LLMError(f"The model did not return a valid {schema.__name__}.")
+        return result
+
+    def call_with_tools(self, tools: list[Any], messages: list[BaseMessage]) -> BaseMessage:
+        """One tool-calling call (used by agent_fetch in M4). Never combined with structured output."""
+        runnable = self.model.bind_tools(tools)
+        return self._invoke(lambda: runnable.invoke(messages))
+
+    # ---- throttle, retry, count ----
+
+    def _invoke(self, send: Callable[[], Any]) -> Any:
+        retrying = Retrying(
+            stop=stop_after_attempt(config.LLM_MAX_ATTEMPTS),
+            wait=self._wait,
+            retry=retry_if_exception_type(TRANSIENT_ERRORS),
+            reraise=True,
+        )
+        try:
+            return retrying(self._send_once, send)
+        except ModelRateLimitError:
+            raise LLMError(QUOTA_MESSAGE) from None
+        except TRANSIENT_ERRORS as exc:
+            raise LLMError(f"LLM provider unavailable after {config.LLM_MAX_ATTEMPTS} attempts ({type(exc).__name__}).") from None
+        except SETUP_ERRORS as exc:
+            raise LLMError(f"LLM setup problem ({type(exc).__name__}): check LLM_MODEL and its API key.") from None
+        except LLMError:
+            raise
+        except Exception as exc:  # malformed output, invalid request, provider quirks
+            raise LLMError(f"LLM call failed ({type(exc).__name__}): {str(exc)[:200]}") from None
+
+    def _send_once(self, send: Callable[[], Any]) -> Any:
+        self._throttle()
+        self.calls += 1
+        return send()
+
+    def _throttle(self) -> None:
+        # Keep at least min_interval_seconds between requests (free tiers limit requests per minute).
+        now = time.monotonic()
+        if self._last_call_at is not None and self.min_interval_seconds > 0:
+            remaining = self.min_interval_seconds - (now - self._last_call_at)
+            if remaining > 0:
+                self._sleep(remaining)
+        self._last_call_at = time.monotonic()
+
+
+# One gateway per process run; run.py sets it up from settings, tests replace it.
+_gateway: LLMGateway | None = None
+
+
+def set_gateway(gateway: LLMGateway | None) -> None:
+    global _gateway
+    _gateway = gateway
+
+
+def get_gateway() -> LLMGateway:
+    if _gateway is None:
+        settings = config.load_settings()
+        set_gateway(LLMGateway(settings.llm_model, settings.llm_min_interval_seconds))
+    assert _gateway is not None
+    return _gateway
