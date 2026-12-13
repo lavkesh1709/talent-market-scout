@@ -24,7 +24,7 @@ python run.py "Data Analyst, Bangalore"   # clear: no questions
 python run.py "Engineer, Texas"           # ambiguous: the agent asks, you answer, it resumes
 ```
 
-If the request is unclear, the agent pauses and asks 1 to 3 questions (at most 2 rounds); vague answers are replaced by defaults, which are listed as assumptions. Missing or invalid keys stop the program at startup with a one-line message. Each run prints `LLM calls used: N` and `Adzuna calls used: N`.
+If the request is unclear, the agent pauses and asks 1 to 3 questions (at most 2 rounds); vague answers are replaced by defaults, which are listed as assumptions. Before any job search, it pauses once more to show the search plan (titles, location, date window): press Enter to approve it, or type `e` to change the titles, the location (`-` for the whole country) or the date window (`0` for no limit). Your edits are applied exactly as typed and listed in the run notes. Missing or invalid keys stop the program at startup with a one-line message. Each run prints `LLM calls used: N` and `Adzuna calls used: N`.
 
 Adzuna calls are budgeted: successful responses are cached in `.cache/adzuna/` (a repeated search costs nothing), and a run never makes more than `MAX_ADZUNA_CALLS_PER_RUN` live calls (default 12; set it lower for a trial key, e.g. `MAX_ADZUNA_CALLS_PER_RUN=3 python run.py ...`). When the cap is hit, the agent stops searching and continues with what it has.
 
@@ -51,6 +51,7 @@ Last run: 11 of 11 passed, 117 LLM calls, 19 live Adzuna calls (the rest from ca
 
 - **Temperature with Gemini 3+.** The code calls `init_chat_model(LLM_MODEL, temperature=0)` so that providers which honour temperature stay deterministic. Gemini 3+ models use fixed sampling and ignore it; `langchain-google-genai` then emits a `UserWarning` ("...the sampling parameter(s) temperature will be ignored") on every call. `llm.py` suppresses exactly that warning and nothing else.
 - **One retry layer.** The provider's built-in retries are switched off and `llm.py` retries rate limits, server and network errors itself (4 attempts, exponential backoff), so quota use is predictable. A persistent rate limit ends the run with "LLM quota exhausted; try later or switch LLM_MODEL".
+- **Fallback model (optional).** Set `LLM_FALLBACK_MODEL` (e.g. another Gemini model, or a different provider with its key) and it answers any request the main model cannot: a structured answer that still does not fit the schema after one retry (the error is sent back to the model on that retry), or a provider that keeps failing. After a setup error (bad key, unknown model) the main model is skipped for the rest of the run. The run notes say how many requests the fallback answered.
 - **Checkpointer types.** Recent LangGraph versions only restore allow-listed types from a checkpoint; `graph.make_checkpointer()` registers every model in `models.py`, so resuming a paused run keeps working.
 
 ## Known limitations (found so far)
@@ -66,5 +67,7 @@ Last run: 11 of 11 passed, 117 LLM calls, 19 live Adzuna calls (the rest from ca
 - `MarketStats` has two extra fields the design's rules need but its model lacked: `share_older_30d` (outlook signal, section 7.5) and `n_undated` (postings without a date are "counted", section 7.2).
 - An unsupported country is replaced only by a place the user names in an answer. In testing, the model answered "idk" for "Data Analyst, Lagos" by searching London; code now reverts such a swap, so the run ends with an insufficient-data brief (edge case 6).
 - A skills insight is required only when skills were found; nursing snippets, for example, often name none.
+- Extra A: `build_graph(review_plan=True)` adds the plan pause; the CLI and run matrix turn it on, and tests of other parts leave it off. Approval is sent as the string `"approved"`: in LangGraph 1.2, `Command(resume=None)` counts as no answer and an empty dict as a map of interrupt ids. The approval and any edits are recorded alongside the clarifying questions in the run notes.
+- Extra B also covers provider failures, not only malformed output (edge case 23 asks for the fallback there too).
 - `Brief` has one extra field, `skill_counts` (top skills with posting counts and shares), and the Markdown shows it as a table. It lets a reader check every skill figure in the text ("SQL in 4 of 50 postings"); agreed during M8.
 - The relevance filter always keeps titles that are plainly the requested role ("Data Analyst", "Sr. Data Analyst", "Data Analyst II"), whatever the LLM answers; the LLM decides only the grey zone. In testing, Gemini occasionally left such titles out when listing numbers. Relevance is always judged against the user's role, never against titles added by broadening.

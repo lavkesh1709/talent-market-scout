@@ -10,26 +10,35 @@ from talent_scout.models import IntakeResult
 
 
 class FakeRunnable:
+    """Replies like with_structured_output(..., include_raw=True): a model instance becomes `parsed`,
+    a string becomes a `parsing_error`, None means no structured answer at all."""
+
     def __init__(self, outcomes: list) -> None:
         self.outcomes = outcomes
+        self.seen: list[list] = []
 
     def invoke(self, messages: list) -> object:
+        self.seen.append(messages)
         outcome = self.outcomes.pop(0)
         if isinstance(outcome, Exception):
             raise outcome
-        return outcome
+        if isinstance(outcome, str):
+            return {"raw": None, "parsed": None, "parsing_error": ValueError(outcome)}
+        return {"raw": None, "parsed": outcome, "parsing_error": None}
 
 
 class FakeModel:
     def __init__(self, outcomes: list) -> None:
         self.runnable = FakeRunnable(outcomes)
 
-    def with_structured_output(self, schema: type) -> FakeRunnable:
+    def with_structured_output(self, schema: type, include_raw: bool = False) -> FakeRunnable:
+        assert include_raw  # the gateway needs parsing errors back, not exceptions
         return self.runnable
 
 
-def gateway(outcomes: list, **kwargs: object) -> LLMGateway:
-    return LLMGateway("google_genai:test", model=FakeModel(outcomes), wait=wait_none(), **kwargs)  # type: ignore[arg-type]
+def gateway(outcomes: list, fallback: list | None = None, **kwargs: object) -> LLMGateway:
+    extra = {"fallback_name": "openai:backup", "fallback_model": FakeModel(fallback)} if fallback is not None else {}
+    return LLMGateway("google_genai:test", model=FakeModel(outcomes), wait=wait_none(), **extra, **kwargs)  # type: ignore[arg-type]
 
 
 def test_success_counts_one_call() -> None:
@@ -58,10 +67,49 @@ def test_auth_errors_are_not_retried() -> None:
     assert gw.calls == 1
 
 
-def test_unparseable_output_becomes_llm_error() -> None:
-    gw = gateway([None])
+def test_unparseable_output_becomes_llm_error_after_one_retry() -> None:
+    gw = gateway([None, None])
     with pytest.raises(LLMError, match="valid IntakeResult"):
         gw.call_structured(IntakeResult, [])
+    assert gw.calls == 2
+
+
+# ---------- Extra B: malformed output is retried once with the error, then the fallback model answers ----------
+
+
+def test_malformed_output_is_retried_once_with_the_problem_fed_back() -> None:
+    gw = gateway(["questions: field required", intake_result()])
+    assert isinstance(gw.call_structured(IntakeResult, []), IntakeResult)
+    retry_prompt = gw.model.runnable.seen[1][-1].content  # type: ignore[attr-defined]
+    assert "could not be read as IntakeResult: questions: field required" in retry_prompt
+    assert gw.calls == 2 and gw.fallback_uses == 0
+
+
+def test_fallback_model_answers_after_two_malformed_replies() -> None:
+    gw = gateway(["bad", "still bad"], fallback=[intake_result(role="Nurse")])
+    assert gw.call_structured(IntakeResult, []).request.role == "Nurse"
+    assert gw.fallback_uses == 1 and gw.calls == 3
+
+
+def test_fallback_model_answers_when_the_provider_gives_up() -> None:
+    # Edge case 23: provider errors are retried; then the fallback model is tried.
+    gw = gateway([ModelRateLimitError("429")] * 4, fallback=[intake_result()])
+    gw.call_structured(IntakeResult, [])
+    assert gw.fallback_uses == 1 and gw.calls == 5
+
+
+def test_without_a_fallback_the_error_is_clear() -> None:
+    gw = gateway(["bad", "bad"])
+    with pytest.raises(LLMError, match="valid IntakeResult"):
+        gw.call_structured(IntakeResult, [])
+    assert gw.fallback_uses == 0
+
+
+def test_when_the_fallback_also_fails_the_error_is_still_clear() -> None:
+    gw = gateway(["bad", "bad"], fallback=["bad", "bad"])
+    with pytest.raises(LLMError, match="valid IntakeResult"):
+        gw.call_structured(IntakeResult, [])
+    assert gw.calls == 4
 
 
 def test_unexpected_exception_becomes_llm_error() -> None:
@@ -94,3 +142,17 @@ def test_temperature_filter_matches_only_the_real_gemini_warning() -> None:
             "the sampling parameter(s) temperature will be ignored.")
     assert re.match(TEMPERATURE_WARNING, real)
     assert not re.match(TEMPERATURE_WARNING, "temperature must be in the range [0.0, 2.0]")
+
+
+def test_after_a_setup_error_the_primary_model_is_skipped_for_the_rest_of_the_run() -> None:
+    gw = gateway([ModelAuthenticationError("bad key")], fallback=[intake_result(), intake_result()])
+    gw.call_structured(IntakeResult, [])
+    gw.call_structured(IntakeResult, [])  # goes straight to the fallback: the primary's outcomes list is empty
+    assert gw.fallback_uses == 2 and gw.calls == 3
+
+
+def test_after_a_transient_failure_the_primary_model_is_tried_again() -> None:
+    gw = gateway([ModelRateLimitError("429")] * 4 + [intake_result()], fallback=[intake_result()])
+    gw.call_structured(IntakeResult, [])
+    gw.call_structured(IntakeResult, [])  # quota can come back, so the primary gets the next call
+    assert gw.fallback_uses == 1 and gw.calls == 6

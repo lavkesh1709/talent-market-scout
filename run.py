@@ -16,7 +16,8 @@ from langgraph.types import Command
 
 from talent_scout.config import ConfigError, load_settings
 from talent_scout.graph import build_graph
-from talent_scout.llm import LLMError, LLMGateway, set_gateway
+from talent_scout.llm import LLMError, gateway_from_settings, set_gateway
+from talent_scout.nodes.approve import APPROVED
 from talent_scout.tools.adzuna_tool import calls_used as adzuna_calls_used
 from talent_scout.tools.adzuna_tool import close_client
 
@@ -37,15 +38,40 @@ def ask(questions: list[str], round_no: int) -> list[str]:
     return answers
 
 
-def run(raw_request: str, answer: Callable[[list[str], int], list[str] | str] = ask) -> dict:
-    """Run one request to the end. `answer` replies to each pause (the CLI asks the user; the run matrix scripts it)."""
-    graph = build_graph()
+def review_plan(plan: dict) -> dict | str:
+    """Extra A: show the search plan; Enter approves it, 'e' edits it field by field."""
+    days = plan["max_days_old"] or "no limit"
+    print("\nSearch plan:")
+    print(f"  titles:       {', '.join(plan['titles'])}")
+    print(f"  where:        {plan['where'] or '(whole country)'} [{plan['country']}]")
+    print(f"  max days old: {days}")
+    # LangGraph treats resume=None as "no answer" and {} as a map of interrupt ids, so approval is a plain string.
+    if read_line("Press Enter to approve, or type e to edit: ").strip().lower() not in ("e", "edit"):
+        return APPROVED
+    edits: dict = {}
+    titles = read_line("  Titles, comma-separated (Enter keeps them): ").strip()
+    if titles:
+        edits["titles"] = titles
+    where = read_line("  Where (Enter keeps it, '-' for the whole country): ").strip()
+    if where:
+        edits["where"] = "" if where == "-" else where
+    days_text = read_line("  Max days old (Enter keeps it, 0 for no limit): ").strip()
+    if days_text.isdigit():
+        edits["max_days_old"] = int(days_text)
+    return edits or APPROVED
+
+
+def run(raw_request: str, answer: Callable[[list[str], int], list[str] | str] = ask,
+        review: Callable[[dict], dict | str] = review_plan) -> dict:
+    """Run one request to the end. `answer` replies to clarifying questions and `review` to the
+    plan pause (the CLI asks the user; the run matrix scripts both)."""
+    graph = build_graph(review_plan=True)
     config = {"configurable": {"thread_id": str(uuid.uuid4())}}
     result = graph.invoke({"raw_request": raw_request}, config)
     while "__interrupt__" in result:
         payload = result["__interrupt__"][0].value
-        answers = answer(payload["questions"], payload["round"])
-        result = graph.invoke(Command(resume=answers), config)  # same thread_id: resume, not restart
+        reply = review(payload["plan"]) if "plan" in payload else answer(payload["questions"], payload["round"])
+        result = graph.invoke(Command(resume=reply), config)  # same thread_id: resume, not restart
     return result
 
 
@@ -93,7 +119,7 @@ def main(argv: list[str]) -> int:
         print("Please describe the role and location, e.g. \"Data Analyst, Bangalore\".", file=sys.stderr)
         return 1
 
-    gateway = LLMGateway(settings.llm_model, settings.llm_min_interval_seconds)
+    gateway = gateway_from_settings(settings)
     set_gateway(gateway)
     try:
         result = run(raw_request)

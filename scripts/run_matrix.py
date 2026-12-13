@@ -21,7 +21,8 @@ sys.path.insert(0, str(ROOT))  # so `run` (run.py) imports when started from scr
 
 from run import run  # noqa: E402
 from talent_scout.config import load_settings  # noqa: E402
-from talent_scout.llm import LLMError, LLMGateway, set_gateway  # noqa: E402
+from talent_scout.nodes.approve import APPROVED  # noqa: E402
+from talent_scout.llm import LLMError, gateway_from_settings, set_gateway  # noqa: E402
 from talent_scout.tools import adzuna_tool  # noqa: E402
 
 RESULTS_FILE = ROOT / "docs" / "run_matrix_results.md"
@@ -89,14 +90,14 @@ def scripted(case: Case, outcome: Outcome):
 
 def run_case(case: Case, settings) -> Outcome:
     outcome = Outcome(case)
-    gateway = LLMGateway(settings.llm_model, settings.llm_min_interval_seconds)
+    gateway = gateway_from_settings(settings)
     set_gateway(gateway)
     adzuna_tool.close_client()  # fresh client: the call cap and counter start at 0 for each case
     log = io.StringIO()
     start = time.perf_counter()
     try:
         with redirect_stdout(log):  # node status lines are kept out of the table output
-            result = run(case.request, scripted(case, outcome))
+            result = run(case.request, scripted(case, outcome), review=lambda plan: APPROVED)  # approve plans as proposed
         brief = result.get("final_brief")
         outcome.status = brief.status if brief else "no brief"
         outcome.relevant = result.get("counts", {}).get("relevant", 0)

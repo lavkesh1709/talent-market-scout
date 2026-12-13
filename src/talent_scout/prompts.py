@@ -96,6 +96,10 @@ FETCH_START = """Search plan:
 - target postings: {target}
 Begin."""
 
+# Extra A: sent before the edited plan, so the fetch agent drops the old one.
+PLAN_EDITED = """The user edited the search plan. Ignore the earlier plan and use this one.
+"""
+
 RELEVANCE_SYSTEM = """You check which job titles match a requested role, for job-market research.
 
 A title is relevant when it is the same job family as the requested role. Different seniority levels of the

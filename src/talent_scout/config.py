@@ -158,7 +158,9 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
 
     fallback = (env.get("LLM_FALLBACK_MODEL") or "").strip() or None
     if fallback:
-        _provider_of(fallback)
+        fallback_key = PROVIDER_KEY_VARS.get(_provider_of(fallback))
+        if fallback_key:  # a fallback that cannot authenticate would fail exactly when it is needed
+            _required(env, fallback_key)
 
     return Settings(
         adzuna_app_id=app_id,

@@ -67,6 +67,10 @@ def no_data_reason(state: State) -> str:
 
 def build_run_notes(state: State) -> RunNotes:
     counts = state.get("counts", {})
+    gateway = get_gateway()
+    warnings = list(state.get("errors", []))
+    if gateway.fallback_uses:  # Extra B: say when another model wrote part of the brief
+        warnings.append(f"The fallback model {gateway.fallback_name} answered {gateway.fallback_uses} request(s).")
     return RunNotes(
         questions_asked=state.get("clarifications", []),
         assumptions=state.get("assumptions", []),
@@ -76,9 +80,9 @@ def build_run_notes(state: State) -> RunNotes:
         postings_analysed=counts.get("analysed", 0),
         broaden_steps=state.get("broaden_log", []),
         batches_failed=state.get("batches_failed", 0),
-        llm_calls=get_gateway().calls,
+        llm_calls=gateway.calls,
         adzuna_calls=adzuna_tool.calls_used(),
-        warnings=state.get("errors", []),
+        warnings=warnings,
     )
 
 

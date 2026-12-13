@@ -4,6 +4,10 @@ Why one gateway: free-tier quotas are small, so every call goes through the same
 throttle (minimum interval), the same retry policy, and the same per-run counter.
 The model is chosen by LLM_MODEL ("provider:model"); nothing here is provider-specific
 except how to turn off the provider's own retries, so there is exactly one retry layer.
+
+Extra B (DESIGN.md 8): a structured answer that does not fit the schema is retried once with
+the problem fed back; if the primary model still fails, or the provider gives up, the optional
+LLM_FALLBACK_MODEL answers the same request instead.
 """
 
 import time
@@ -22,7 +26,7 @@ from langchain_core.exceptions import (
     ModelTimeoutError,
 )
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import BaseMessage
+from langchain_core.messages import BaseMessage, HumanMessage
 from pydantic import BaseModel
 from tenacity import Retrying, retry_if_exception_type, stop_after_attempt, wait_exponential_jitter
 from tenacity.wait import wait_base
@@ -49,9 +53,17 @@ _NO_PROVIDER_RETRIES = {"google_genai": {"max_retries": 1}, "openai": {"max_retr
 
 T = TypeVar("T", bound=BaseModel)
 
+# Sent after a malformed structured answer, so the second try knows what was wrong.
+MALFORMED_RETRY = ("Your previous answer could not be read as {schema}: {problem}\n"
+                   "Answer again, following the {schema} format exactly.")
+
 
 class LLMError(Exception):
     """An LLM call failed for good. The message is user-facing."""
+
+
+class LLMSetupError(LLMError):
+    """Bad key, unknown model or no permission: retrying this model in the same run cannot help."""
 
 
 class LLMGateway:
@@ -64,11 +76,17 @@ class LLMGateway:
         model: BaseChatModel | None = None,
         wait: wait_base | None = None,
         sleep: Callable[[float], None] = time.sleep,
+        fallback_name: str | None = None,
+        fallback_model: BaseChatModel | None = None,
     ) -> None:
         self.model_name = model_name
         self.min_interval_seconds = min_interval_seconds
         self.calls = 0  # requests sent to the provider, retries included (each one spends quota)
-        self._model = model  # tests inject a fake model
+        self.fallback_name = fallback_name
+        self.fallback_uses = 0  # requests answered by the fallback model, for run notes
+        self._primary_broken = False  # set after a setup error, so later calls skip the primary
+        self._model = model  # tests inject fake models
+        self._fallback_model = fallback_model
         self._wait = wait or wait_exponential_jitter(initial=5, max=40)
         self._sleep = sleep
         self._last_call_at: float | None = None
@@ -76,22 +94,53 @@ class LLMGateway:
     @property
     def model(self) -> BaseChatModel:
         if self._model is None:
-            provider = self.model_name.split(":", 1)[0]
-            self._model = init_chat_model(self.model_name, temperature=0, **_NO_PROVIDER_RETRIES.get(provider, {}))
+            self._model = build_model(self.model_name)
         return self._model
 
+    @property
+    def fallback_model(self) -> BaseChatModel:
+        if self._fallback_model is None:
+            assert self.fallback_name is not None
+            self._fallback_model = build_model(self.fallback_name)
+        return self._fallback_model
+
     def call_structured(self, schema: type[T], messages: list[BaseMessage]) -> T:
-        """One structured-output call: returns a validated `schema` instance or raises LLMError."""
-        runnable = self.model.with_structured_output(schema)
-        result = self._invoke(lambda: runnable.invoke(messages))
-        if not isinstance(result, schema):
-            raise LLMError(f"The model did not return a valid {schema.__name__}.")
-        return result
+        """One structured answer: a validated `schema` instance, or LLMError."""
+        return self._with_fallback(lambda model: self._structured(model, schema, messages))
 
     def call_with_tools(self, tools: list[Any], messages: list[BaseMessage]) -> BaseMessage:
-        """One tool-calling call (used by agent_fetch in M4). Never combined with structured output."""
-        runnable = self.model.bind_tools(tools)
-        return self._invoke(lambda: runnable.invoke(messages))
+        """One tool-calling call (used by agent_fetch). Never combined with structured output."""
+        return self._with_fallback(lambda model: self._invoke(lambda: model.bind_tools(tools).invoke(messages)))
+
+    # ---- Extra B: malformed-output retry and fallback model ----
+
+    def _with_fallback(self, call: Callable[[BaseChatModel], Any]) -> Any:
+        if not self._primary_broken:
+            try:
+                return call(self.model)
+            except LLMError as exc:
+                if not self.fallback_name:
+                    raise
+                self._primary_broken = isinstance(exc, LLMSetupError)
+                note = " It is used for the rest of the run." if self._primary_broken else ""
+                print(f"   LLM: {exc} Trying the fallback model {self.fallback_name}.{note}")
+        self.fallback_uses += 1
+        return call(self.fallback_model)
+
+    def _structured(self, model: BaseChatModel, schema: type[T], messages: list[BaseMessage]) -> T:
+        # include_raw: a reply that does not fit the schema comes back as `parsing_error`
+        # instead of an exception, so we can tell the model what was wrong and ask once more.
+        runnable = model.with_structured_output(schema, include_raw=True)
+        problem = ""
+        for attempt in (1, 2):
+            retry = [HumanMessage(MALFORMED_RETRY.format(schema=schema.__name__, problem=problem))] if attempt == 2 else []
+            reply = self._invoke(lambda: runnable.invoke(messages + retry))
+            parsed = reply.get("parsed") if isinstance(reply, dict) else None
+            if isinstance(parsed, schema):
+                return parsed
+            error = reply.get("parsing_error") if isinstance(reply, dict) else None
+            problem = str(error)[:300] if error else "the reply did not contain a structured answer."
+        raise LLMError(f"The model did not return a valid {schema.__name__} ({problem[:120]}).")
 
     # ---- throttle, retry, count ----
 
@@ -109,7 +158,7 @@ class LLMGateway:
         except TRANSIENT_ERRORS as exc:
             raise LLMError(f"LLM provider unavailable after {config.LLM_MAX_ATTEMPTS} attempts ({type(exc).__name__}).") from None
         except SETUP_ERRORS as exc:
-            raise LLMError(f"LLM setup problem ({type(exc).__name__}): check LLM_MODEL and its API key.") from None
+            raise LLMSetupError(f"LLM setup problem ({type(exc).__name__}): check LLM_MODEL and its API key.") from None
         except LLMError:
             raise
         except Exception as exc:  # malformed output, invalid request, provider quirks
@@ -130,6 +179,15 @@ class LLMGateway:
         self._last_call_at = time.monotonic()
 
 
+def build_model(name: str) -> BaseChatModel:
+    provider = name.split(":", 1)[0]
+    return init_chat_model(name, temperature=0, **_NO_PROVIDER_RETRIES.get(provider, {}))
+
+
+def gateway_from_settings(settings: config.Settings) -> "LLMGateway":
+    return LLMGateway(settings.llm_model, settings.llm_min_interval_seconds, fallback_name=settings.llm_fallback_model)
+
+
 # One gateway per process run; run.py sets it up from settings, tests replace it.
 _gateway: LLMGateway | None = None
 
@@ -142,6 +200,6 @@ def set_gateway(gateway: LLMGateway | None) -> None:
 def get_gateway() -> LLMGateway:
     if _gateway is None:
         settings = config.load_settings()
-        set_gateway(LLMGateway(settings.llm_model, settings.llm_min_interval_seconds))
+        set_gateway(gateway_from_settings(settings))
     assert _gateway is not None
     return _gateway

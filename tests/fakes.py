@@ -49,6 +49,8 @@ class FakeGateway:
         self.tool_replies = list(tool_replies or [])
         self.prompts: list[list[Any]] = []
         self.calls = 0
+        self.fallback_name: str | None = None
+        self.fallback_uses = 0
         self.plan_calls = 0
         self.tool_prompts: list[list[BaseMessage]] = []
         # relevance: a predicate on each title (default: every title is relevant), or an exception to raise

@@ -87,3 +87,12 @@ def test_country_names_cover_exactly_the_supported_countries() -> None:
     from talent_scout.config import COUNTRY_NAMES, SUPPORTED_COUNTRIES
 
     assert set(COUNTRY_NAMES) == SUPPORTED_COUNTRIES
+
+
+def test_fallback_model_needs_its_own_provider_key() -> None:
+    with pytest.raises(ConfigError, match="OPENAI_API_KEY"):
+        load_settings(env_with(LLM_FALLBACK_MODEL="openai:gpt-5-mini"))
+    s = load_settings(env_with(LLM_FALLBACK_MODEL="openai:gpt-5-mini", OPENAI_API_KEY="o-secret"))
+    assert s.llm_fallback_model == "openai:gpt-5-mini"
+    # same provider as the main model: the key is already there
+    assert load_settings(env_with(LLM_FALLBACK_MODEL="google_genai:gemini-3.5-flash")).llm_fallback_model

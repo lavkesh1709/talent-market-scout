@@ -14,6 +14,7 @@ from langgraph.graph.state import CompiledStateGraph
 
 from talent_scout import models
 from talent_scout.nodes.analyze import analyze_batches
+from talent_scout.nodes.approve import approve_plan
 from talent_scout.nodes.brief import synthesize_brief
 from talent_scout.nodes.clarify import ask_user
 from talent_scout.nodes.fetch import agent_fetch, execute_tools
@@ -41,7 +42,9 @@ def make_checkpointer() -> MemorySaver:
     return MemorySaver(serde=JsonPlusSerializer(allowed_msgpack_modules=our_models))
 
 
-def build_graph(checkpointer: BaseCheckpointSaver | None = None) -> CompiledStateGraph:
+def build_graph(checkpointer: BaseCheckpointSaver | None = None, review_plan: bool = False) -> CompiledStateGraph:
+    """`review_plan` turns on Extra A (the plan-approval pause). The CLI turns it on; tests of
+    other parts leave it off so they do not have to answer a second pause."""
     builder = StateGraph(State)
     builder.add_node("intake", intake)
     builder.add_node("ask_user", ask_user)
@@ -64,7 +67,13 @@ def build_graph(checkpointer: BaseCheckpointSaver | None = None) -> CompiledStat
     # The clarification loop is this edge, not a loop inside a node.
     builder.add_edge("ask_user", "intake")
 
-    builder.add_edge("plan_search", "agent_fetch")
+    if review_plan:
+        # Extra A: pause for the user to approve or edit the plan before any Adzuna call.
+        builder.add_node("approve_plan", approve_plan)
+        builder.add_edge("plan_search", "approve_plan")
+        builder.add_edge("approve_plan", "agent_fetch")
+    else:
+        builder.add_edge("plan_search", "agent_fetch")
     # Tool loop: the model asks for searches, execute_tools runs them, the model sees the
     # summaries and decides again; route_after_agent ends the loop (see routing).
     builder.add_conditional_edges("agent_fetch", route_after_agent, ["execute_tools", "dedupe"])
