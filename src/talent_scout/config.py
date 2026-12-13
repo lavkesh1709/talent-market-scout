@@ -1,0 +1,166 @@
+"""Constants (DESIGN.md section 10) and environment loading.
+
+Every tunable number lives here so decisions are easy to find and explain.
+"""
+
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass
+
+from dotenv import load_dotenv
+
+# --- Clarification (D1) ---
+MAX_CLARIFY_ROUNDS = 2
+
+# --- Search and broadening (D2 to D5) ---
+MIN_RELEVANT_POSTINGS = 15
+MAX_BROADEN_RETRIES = 2
+TARGET_POSTINGS = 100
+DEFAULT_MAX_DAYS_OLD = 30
+MAX_TOOL_CALLS_PER_ROUND = 6
+
+# --- Brief validation loop (D6) ---
+MAX_BRIEF_ATTEMPTS = 3
+
+# --- Analysis (D7) ---
+BATCH_SIZE = 25
+MAX_POSTINGS_ANALYSED = 400
+SAMPLE_SEED = 42  # fixed seed so sampling above the cap is reproducible
+
+# --- Confidence thresholds (section 7.4; applied by code, never by the LLM) ---
+# volume, recency, employers, pay_transparency: n = relevant postings analysed
+GENERAL_HIGH_MIN = 50
+GENERAL_MEDIUM_MIN = 15
+# salary: n = n_disclosed
+SALARY_HIGH_MIN = 30
+SALARY_MEDIUM_MIN = 10
+# skills: capped at Medium because descriptions are truncated snippets (D11)
+SKILLS_MEDIUM_MIN = 15
+
+# --- Statistics rules (section 7) ---
+OUTLIER_LOW_FACTOR = 0.2   # drop salaries below 0.2x the median
+OUTLIER_HIGH_FACTOR = 5.0  # drop salaries above 5x the median
+TOP_SKILLS_KEPT = 15
+MIN_POSTINGS_FOR_SKILL_RECOMMENDATION = 2
+STRICT_SKILL_SHARE = 0.4   # outlook signal: skills in more than 40% of postings
+LONG_OPEN_DAYS = 30        # outlook signal: postings older than this
+RECENT_DAYS = 14           # demand stat: share posted in the last 14 days
+
+# --- Adzuna HTTP (section 6.2) ---
+ADZUNA_MAX_ATTEMPTS = 3
+ADZUNA_TIMEOUT_SECONDS = 15.0
+# The key may have a tiny quota (section 6.3), so raw responses are cached on disk.
+ADZUNA_CACHE_DIR = ".cache/adzuna"
+DEFAULT_MAX_ADZUNA_CALLS_PER_RUN = 12
+# Provisional list from Adzuna's public docs; verified against the real API in M1.
+SUPPORTED_COUNTRIES = frozenset({
+    "at", "au", "be", "br", "ca", "ch", "de", "es", "fr", "gb",
+    "in", "it", "mx", "nl", "nz", "pl", "sg", "us", "za",
+})
+
+# --- LLM calls (section 2.1, free-tier friendly) ---
+LLM_MAX_ATTEMPTS = 4
+
+# Which API key each LangChain provider needs. Lets us fail fast at startup
+# instead of failing on the first LLM call minutes into a run.
+PROVIDER_KEY_VARS = {
+    "google_genai": "GOOGLE_API_KEY",
+    "anthropic": "ANTHROPIC_API_KEY",
+    "openai": "OPENAI_API_KEY",
+}
+
+
+class ConfigError(Exception):
+    """Raised when required settings are missing or invalid. The message is user-facing."""
+
+
+@dataclass(frozen=True)
+class Settings:
+    """Values read from the environment. Secrets are kept out of repr so they never get printed."""
+
+    adzuna_app_id: str
+    adzuna_app_key: str
+    llm_model: str
+    llm_fallback_model: str | None
+    llm_min_interval_seconds: float
+    adzuna_cache: bool
+    max_adzuna_calls_per_run: int
+
+    def __repr__(self) -> str:
+        return f"Settings(llm_model={self.llm_model!r}, adzuna_app_id=***, adzuna_app_key=***)"
+
+
+def _required(env: Mapping[str, str], name: str) -> str:
+    value = (env.get(name) or "").strip()
+    if not value:
+        raise ConfigError(f"Missing {name}. Copy .env.example to .env and fill it in.")
+    return value
+
+
+def _provider_of(model: str) -> str:
+    """'google_genai:gemini-x' -> 'google_genai'. The provider prefix is required so nothing is guessed."""
+    provider, sep, name = model.partition(":")
+    if not sep or not provider or not name:
+        raise ConfigError(
+            f"LLM_MODEL must look like 'provider:model' (e.g. google_genai:gemini-3.5-flash-lite), got {model!r}."
+        )
+    return provider
+
+
+def load_settings(env: Mapping[str, str] | None = None) -> Settings:
+    """Read and check all settings. Pass `env` in tests; by default reads .env and os.environ."""
+    if env is None:
+        load_dotenv()
+        env = os.environ
+
+    app_id = _required(env, "ADZUNA_APP_ID")
+    app_key = _required(env, "ADZUNA_APP_KEY")
+    model = _required(env, "LLM_MODEL")
+
+    provider = _provider_of(model)
+    key_var = PROVIDER_KEY_VARS.get(provider)
+    if key_var:  # unknown providers are allowed; LangChain reports their own key errors
+        _required(env, key_var)
+
+    raw_interval = (env.get("LLM_MIN_INTERVAL_SECONDS") or "0").strip()
+    try:
+        interval = float(raw_interval)
+    except ValueError:
+        raise ConfigError(f"LLM_MIN_INTERVAL_SECONDS must be a number, got {raw_interval!r}.") from None
+    if interval < 0:
+        raise ConfigError("LLM_MIN_INTERVAL_SECONDS must be 0 or more.")
+
+    fallback = (env.get("LLM_FALLBACK_MODEL") or "").strip() or None
+    if fallback:
+        _provider_of(fallback)
+
+    return Settings(
+        adzuna_app_id=app_id,
+        adzuna_app_key=app_key,
+        llm_model=model,
+        llm_fallback_model=fallback,
+        llm_min_interval_seconds=interval,
+        adzuna_cache=_cache_flag(env),
+        max_adzuna_calls_per_run=_call_cap(env),
+    )
+
+
+def _cache_flag(env: Mapping[str, str]) -> bool:
+    """ADZUNA_CACHE defaults to on: every live Adzuna call is expensive (section 6.3)."""
+    raw = (env.get("ADZUNA_CACHE") or "1").strip().lower()
+    if raw in {"1", "true", "yes", "on"}:
+        return True
+    if raw in {"0", "false", "no", "off"}:
+        return False
+    raise ConfigError(f"ADZUNA_CACHE must be 1 or 0, got {raw!r}.")
+
+
+def _call_cap(env: Mapping[str, str]) -> int:
+    raw = (env.get("MAX_ADZUNA_CALLS_PER_RUN") or str(DEFAULT_MAX_ADZUNA_CALLS_PER_RUN)).strip()
+    try:
+        cap = int(raw)
+    except ValueError:
+        raise ConfigError(f"MAX_ADZUNA_CALLS_PER_RUN must be a whole number, got {raw!r}.") from None
+    if cap < 1:
+        raise ConfigError("MAX_ADZUNA_CALLS_PER_RUN must be at least 1.")
+    return cap
