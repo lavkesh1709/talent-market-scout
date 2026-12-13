@@ -1,6 +1,6 @@
-"""Ending nodes. M5: `finalize_no_data`. M8 adds `finalize` for a full brief.
+"""Ending nodes: `finalize` (a full brief) and `finalize_no_data` (D8).
 
-Both write outputs/<thread_id>/brief.json and brief.md.
+Both render Markdown in code (D16) and write outputs/<thread_id>/brief.json and brief.md.
 """
 
 from pathlib import Path
@@ -13,6 +13,19 @@ from talent_scout.models import Brief, RunNotes
 from talent_scout.render import render_markdown
 from talent_scout.state import State
 from talent_scout.tools import adzuna_tool
+
+
+def finalize(state: State, config: RunnableConfig) -> dict:
+    """Ship the brief. If problems remain after MAX_BRIEF_ATTEMPTS, the best brief still ships,
+    with every unresolved problem listed in run_notes.warnings (DESIGN.md 5.13)."""
+    notes = build_run_notes(state)  # rebuilt now so the call counters cover the whole run
+    unresolved = [f"Unresolved check after {state.get('attempts', 0)} attempts: {e}" for e in state.get("validation_errors", [])]
+    notes.warnings = [*notes.warnings, *unresolved]
+    brief = state["brief"].model_copy(update={"run_notes": notes})
+    markdown = render_markdown(brief)
+    path = write_outputs(brief, markdown, config)
+    print(f"-> finalize: brief saved to {path}" + (f" with {len(unresolved)} unresolved warning(s)" if unresolved else ""))
+    return {"final_brief": brief, "markdown": markdown}
 
 
 def finalize_no_data(state: State, config: RunnableConfig) -> dict:

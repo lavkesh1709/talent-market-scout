@@ -49,6 +49,8 @@ def run(raw_request: str) -> dict:
 
 def print_summary(result: dict, llm_calls: int) -> None:
     request = result.get("request")
+    if result.get("markdown"):
+        print("\n" + result["markdown"])  # the same Markdown saved as outputs/<thread_id>/brief.md
     print("\n=== Result ===")
     if request is not None:
         print(f"Role: {request.role} | Location: {request.location_text} ({request.location_scope}, {request.country_code})")
@@ -68,7 +70,8 @@ def print_summary(result: dict, llm_calls: int) -> None:
         print(f"Broadened: {step}")
     brief = result.get("final_brief")
     if brief is not None:
-        print(f"Brief status: {brief.status}. {brief.summary}")
+        attempts = f" after {result['attempts']} attempt(s)" if result.get("attempts") else ""
+        print(f"Brief status: {brief.status}{attempts}")
     for error in result.get("errors", []):
         print(f"Note: {error}")
     print(f"LLM calls used: {llm_calls}")

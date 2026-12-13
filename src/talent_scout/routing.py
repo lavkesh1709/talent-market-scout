@@ -61,3 +61,11 @@ def adzuna_blocked(state: State) -> bool:
     """True when an error says no more Adzuna calls are possible in this run."""
     blocked_markers = ("quota exhausted", "call limit for this run")
     return any(marker in error for error in state.get("errors", []) for marker in blocked_markers)
+
+
+def route_after_validate(state: State) -> Literal["synthesize_brief", "finalize"]:
+    """Retry the brief with the validator's errors, at most MAX_BRIEF_ATTEMPTS times (D6);
+    after that, ship the best brief with the unresolved problems listed as warnings."""
+    if state.get("validation_errors") and state.get("attempts", 0) < config.MAX_BRIEF_ATTEMPTS:
+        return "synthesize_brief"
+    return "finalize"

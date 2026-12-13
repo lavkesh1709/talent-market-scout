@@ -1,0 +1,255 @@
+"""M8: synthesize_brief, validate_brief (number check and rules), the retry loop, finalize and render."""
+
+import json
+from collections.abc import Iterator
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pytest
+
+from conftest import load_fixture
+from fakes import FakeGateway, brief_data, fixture_client, good_draft, intake_result, tool_call
+from talent_scout import config, llm, stats
+from talent_scout.graph import build_graph
+from talent_scout.models import BriefDraft, HiringOutlook, HiringRequest, InsightDraft, PostingSkills, SearchPlan
+from talent_scout.nodes.brief import assemble_brief, brief_input, synthesize_brief
+from talent_scout.nodes.finalize import finalize
+from talent_scout.nodes.validate import (
+    allowed_numbers,
+    brief_errors,
+    sentence_count,
+    unknown_numbers,
+    validate_brief,
+)
+from talent_scout.render import render_markdown
+from talent_scout.routing import route_after_validate
+from talent_scout.tools import adzuna_tool
+from talent_scout.tools.adzuna_client import map_results
+
+NOW = datetime(2026, 12, 14, tzinfo=timezone.utc)
+
+
+@pytest.fixture(autouse=True)
+def reset_gateway() -> Iterator[None]:
+    yield
+    llm.set_gateway(None)  # type: ignore[arg-type]
+
+
+def use(fake: FakeGateway) -> FakeGateway:
+    llm.set_gateway(fake)  # type: ignore[arg-type]
+    return fake
+
+
+def bangalore_state(n_disclosed_override: int | None = None) -> dict:
+    """A state as it stands after analyze_batches, built from the real Bangalore fixture."""
+    jobs, _ = map_results(load_fixture("in_data_analyst_bangalore_p1")["body"])
+    counts = {"found": 50, "unique": len(jobs), "relevant": len(jobs), "analysed": len(jobs), "skills_analysed": len(jobs)}
+    findings = [PostingSkills(job_id=j.id, skills=["SQL", "Excel"] if n % 2 else ["SQL"]) for n, j in enumerate(jobs)]
+    s = stats.market_stats(jobs, counts, "INR", NOW)
+    if n_disclosed_override is not None:
+        s.salary.n_disclosed = n_disclosed_override
+    return {
+        "request": HiringRequest(role="Data Analyst", location_text="Bangalore", country_code="in"),
+        "search_plan": SearchPlan(title_variants=["data analyst"], where="Bangalore", country_code="in"),
+        "jobs_relevant": jobs, "counts": counts, "stats": s, "skill_findings": findings,
+        "assumptions": [], "broaden_log": [], "errors": [], "clarifications": [],
+    }
+
+
+def draft_for(state: dict, **changes) -> BriefDraft:
+    good = good_draft(json.loads(json.dumps(brief_input(state))))
+    return good.model_copy(update=changes)
+
+
+# ---------- the number check ----------
+
+
+def test_sentence_count_keeps_decimals_inside_one_sentence() -> None:
+    assert sentence_count("Pay is 1.45 million INR a year.") == 1
+    assert sentence_count("Demand is high. Pay is low! Why?") == 3
+
+
+def test_numbers_from_the_data_pass_in_any_common_format() -> None:
+    allowed = allowed_numbers({"median": 1450000, "relevant": 49, "share_pct": 68})
+    text = "Median pay is ₹14.5 lakh (1,450,000 INR, about 1.45 million); 68% of 49 postings name SQL in 2026."
+    assert unknown_numbers(text, allowed) == []
+
+
+def test_an_invented_number_is_flagged() -> None:
+    allowed = allowed_numbers({"relevant": 49, "share_pct": 68})
+    assert [tok for tok, _ in unknown_numbers("73% of 120 postings ask for SQL.", allowed)] == ["73%", "120"]
+
+
+def test_small_counts_are_not_policed() -> None:
+    # Words like "top 5" or "3 skills" are phrasing, not statistics (numbers under 10 are ignored).
+    assert unknown_numbers("The top 5 employers and 3 skills stand out.", set()) == []
+
+
+# ---------- validator rules ----------
+
+
+def test_a_good_draft_passes_every_check() -> None:
+    use(FakeGateway([]))
+    state = bangalore_state()
+    brief = assemble_brief(draft_for(state), state)
+    assert brief_errors(brief, allowed_numbers(brief_input(state))) == []
+
+
+def test_each_rule_reports_a_clear_error() -> None:
+    use(FakeGateway([]))
+    state = bangalore_state()
+    allowed = allowed_numbers(brief_input(state))
+    bad = draft_for(
+        state,
+        summary="One long sentence only.",
+        insights=[InsightDraft(statement="Demand is 73% higher than last year.", metric_ref="volume")],
+        recommended_job_title="Chief Data Wizard",
+        hiring_outlook=HiringOutlook(label="Favourable", reason="Many postings. Few employers."),
+    )
+    errors = " | ".join(brief_errors(assemble_brief(bad, state), allowed))
+    for expected in ("exactly one sentence", "2 to 3 sentences", "3 to 8 insights", "metric_ref 'salary'",
+                     "metric_ref 'skills'", "'73%'", "copied exactly from top_titles"):
+        assert expected in errors
+
+
+def test_thin_salary_data_must_be_called_out() -> None:
+    use(FakeGateway([]))
+    state = bangalore_state()
+    assert state["stats"].salary.n_disclosed < config.SALARY_MEDIUM_MIN  # the fixture has few real salaries
+    draft = draft_for(state)
+    draft.insights[1] = InsightDraft(statement="Salaries look healthy.", metric_ref="salary")
+    errors = brief_errors(assemble_brief(draft, state), allowed_numbers(brief_input(state)))
+    assert any("rarely disclosed" in e for e in errors)
+
+
+def test_a_widened_search_must_be_mentioned_in_the_summary() -> None:
+    use(FakeGateway([]))
+    state = bangalore_state()
+    brief = assemble_brief(draft_for(state, summary="Demand is steady. Pay is rarely stated."), state)
+    errors = brief_errors(brief, allowed_numbers(brief_input(state)), widened_to="India")
+    assert errors == ["The search was widened to all of India: say so in the summary."]
+
+
+# ---------- assembly by code ----------
+
+
+def test_code_assigns_confidence_evidence_salary_band_and_skills() -> None:
+    use(FakeGateway([]))
+    state = bangalore_state()
+    brief = assemble_brief(draft_for(state), state)
+    s = state["stats"]
+    by_ref = {i.metric_ref: i for i in brief.insights}
+    assert by_ref["volume"].n_postings == s.n_relevant
+    assert by_ref["salary"].confidence == "Low" and by_ref["salary"].n_postings == s.salary.n_disclosed
+    assert all(len(i.evidence_ids) <= 3 for i in brief.insights)
+    assert brief.skill_counts[0].skill == "SQL" and brief.skill_counts[0].count == s.n_relevant
+    assert brief.recommendations.top_skills[:2] == ["SQL", "Excel"]
+    assert brief.recommendations.salary_band.low == s.salary.p25
+    assert f"of {s.salary.n_disclosed} disclosed salaries" in brief.recommendations.salary_band.basis
+
+
+def test_the_llm_sees_only_computed_numbers_not_postings() -> None:
+    fake = use(FakeGateway([]))
+    state = bangalore_state()
+    synthesize_brief(state)
+    prompt = fake.brief_prompts[0][-1].content
+    data = brief_data(fake.brief_prompts[0])
+    assert data["postings"]["relevant"] == state["stats"].n_relevant
+    assert state["jobs_relevant"][0].description[:40] not in prompt  # no raw posting text
+
+
+# ---------- retry loop ----------
+
+
+def test_errors_are_fed_back_into_the_retry_prompt() -> None:
+    fake = use(FakeGateway([]))
+    synthesize_brief({**bangalore_state(), "validation_errors": ["Write 3 to 8 insights (there are 1)."], "attempts": 1})
+    assert "Write 3 to 8 insights (there are 1)." in fake.brief_prompts[0][-1].content
+
+
+def test_route_retries_until_three_attempts() -> None:
+    assert route_after_validate({"validation_errors": ["x"], "attempts": 1}) == "synthesize_brief"
+    assert route_after_validate({"validation_errors": ["x"], "attempts": 3}) == "finalize"
+    assert route_after_validate({"validation_errors": [], "attempts": 1}) == "finalize"
+
+
+def graph_fake(drafts: list[BriefDraft] | None = None) -> FakeGateway:
+    """Intake is clear and the model searches both fixture pages, so the run reaches the brief."""
+    searches = [tool_call("data analyst", call_id="c1"), tool_call("data analyst", page=2, call_id="c2")]
+    return FakeGateway([intake_result()], tool_replies=searches, drafts=drafts)
+
+
+def run_full_graph(fake: FakeGateway, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, thread: str) -> dict:
+    client, _ = fixture_client(tmp_path)
+    monkeypatch.setattr(adzuna_tool, "_client", client)
+    use(fake)
+    return build_graph().invoke({"raw_request": "Data Analyst, Bangalore"}, {"configurable": {"thread_id": thread}})
+
+
+def bad_draft() -> BriefDraft:
+    return BriefDraft(summary="Too short.", insights=[InsightDraft(statement="Demand rose 73%.", metric_ref="volume")],
+                      recommended_job_title="Chief Data Wizard",
+                      hiring_outlook=HiringOutlook(label="Competitive", reason="Based on posting data only."))
+
+
+def test_a_bad_draft_is_caught_and_the_retry_passes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                     outputs_in_tmp: Path) -> None:
+    fake = graph_fake(drafts=[bad_draft()])  # then the default good draft
+    result = run_full_graph(fake, tmp_path, monkeypatch, "retry-ok")
+    assert result["attempts"] == 2 and result["validation_errors"] == []
+    assert len(fake.brief_prompts) == 2 and "rejected" in fake.brief_prompts[1][-1].content
+    assert result["final_brief"].run_notes.warnings == []
+
+
+def test_after_three_bad_drafts_the_best_brief_ships_with_warnings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                                    outputs_in_tmp: Path) -> None:
+    fake = graph_fake(drafts=[bad_draft()] * 4)
+    result = run_full_graph(fake, tmp_path, monkeypatch, "retry-max")
+    assert result["attempts"] == config.MAX_BRIEF_ATTEMPTS and len(fake.brief_prompts) == 3
+    warnings = result["final_brief"].run_notes.warnings
+    assert any(w.startswith("Unresolved check after 3 attempts") for w in warnings)
+    assert (outputs_in_tmp / "retry-max" / "brief.json").exists()
+
+
+# ---------- finalize and render ----------
+
+
+def test_finalize_writes_json_and_markdown_that_agree(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                      outputs_in_tmp: Path) -> None:
+    result = run_full_graph(graph_fake(), tmp_path, monkeypatch, "full")
+    brief = result["final_brief"]
+    assert brief.status == "ok"
+    saved = json.loads((outputs_in_tmp / "full" / "brief.json").read_text(encoding="utf-8"))
+    assert saved["summary"] == brief.summary and saved["skill_counts"] == []  # fake extractor finds no skills
+    assert (outputs_in_tmp / "full" / "brief.md").read_text(encoding="utf-8") == result["markdown"]
+
+
+def test_markdown_shows_outlook_insights_band_skills_and_run_notes() -> None:
+    use(FakeGateway([]))
+    state = bangalore_state()
+    brief = assemble_brief(draft_for(state), state)
+    md = render_markdown(brief)
+    n = state["stats"].n_relevant
+    assert md.startswith("# Market brief: Data Analyst in Bangalore")
+    assert "**Hiring outlook: Competitive.**" in md and "no data on candidate supply" in md
+    assert f"(Low confidence, {state['stats'].salary.n_disclosed} postings)" in md
+    assert "**Job title to advertise:**" in md and "INR a year" in md
+    assert f"| SQL | {n} | 100% |" in md
+    assert "## Run notes" in md and "LLM calls used:" in md
+
+
+def test_finalize_node_adds_unresolved_errors_to_warnings(outputs_in_tmp: Path) -> None:
+    use(FakeGateway([]))
+    state = bangalore_state()
+    state.update(brief=assemble_brief(draft_for(state), state), validation_errors=["something left"], attempts=3)
+    out = finalize(state, {"configurable": {"thread_id": "fin"}})  # type: ignore[arg-type]
+    assert out["final_brief"].run_notes.warnings == ["Unresolved check after 3 attempts: something left"]
+    assert "- Warning: Unresolved check after 3 attempts: something left" in out["markdown"]
+
+
+def test_validate_node_uses_the_widened_flag_from_broaden_log() -> None:
+    use(FakeGateway([]))
+    state = bangalore_state()
+    state["broaden_log"] = ["Level 2 (...): widened location from Bangalore to all of India"]
+    state["brief"] = assemble_brief(draft_for(state, summary="Demand is steady. Pay is rarely stated."), state)
+    assert validate_brief(state)["validation_errors"] == ["The search was widened to all of India: say so in the summary."]

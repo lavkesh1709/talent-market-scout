@@ -28,6 +28,8 @@ If the request is unclear, the agent pauses and asks 1 to 3 questions (at most 2
 
 Adzuna calls are budgeted: successful responses are cached in `.cache/adzuna/` (a repeated search costs nothing), and a run never makes more than `MAX_ADZUNA_CALLS_PER_RUN` live calls (default 12; set it lower for a trial key, e.g. `MAX_ADZUNA_CALLS_PER_RUN=3 python run.py ...`). When the cap is hit, the agent stops searching and continues with what it has.
 
+The brief is printed and saved as `outputs/<thread_id>/brief.json` and `brief.md`. The LLM only writes wording; every number (counts, salary band, skill counts, confidence) is computed in code, and the Markdown is rendered from the JSON by code, so the two always agree. Before a brief is saved, a validator checks it: every statistic in the text must appear in the computed data, the summary must be 2 to 3 sentences, the outlook reason must be one sentence, the recommended title must be one actually seen. A failed brief is rewritten with the errors (at most 3 attempts); if problems remain, the brief still ships with each one listed under run-notes warnings.
+
 ## Tests
 
 ```bash
@@ -53,4 +55,5 @@ Tests never touch the network (it is blocked in `tests/conftest.py`): Adzuna is 
 - `route_after_intake` has a third outcome, `finalize_no_data`, for a request that still cannot be searched after the clarification rounds (no role, or a country Adzuna does not cover; edge case 6). The design asks for a clean stop but its graph had no edge for it.
 - Broaden level 2 widens a city or region search straight to the whole country (DESIGN.md says one step, city to its state). Adzuna results carry no reliable "state of this city", so the step is country-wide; the run notes say "widened location from X to all of Y". If the search is already country-wide, level 2 removes the date limit instead.
 - `MarketStats` has two extra fields the design's rules need but its model lacked: `share_older_30d` (outlook signal, section 7.5) and `n_undated` (postings without a date are "counted", section 7.2).
+- `Brief` has one extra field, `skill_counts` (top skills with posting counts and shares), and the Markdown shows it as a table. It lets a reader check every skill figure in the text ("SQL in 4 of 50 postings"); agreed during M8.
 - The relevance filter always keeps titles that are plainly the requested role ("Data Analyst", "Sr. Data Analyst", "Data Analyst II"), whatever the LLM answers; the LLM decides only the grey zone. In testing, Gemini occasionally left such titles out when listing numbers. Relevance is always judged against the user's role, never against titles added by broadening.

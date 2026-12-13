@@ -1,5 +1,6 @@
 """Test doubles: a scripted LLM gateway and an Adzuna client that replays fixtures."""
 
+import json
 import re
 from collections.abc import Callable
 from pathlib import Path
@@ -12,7 +13,17 @@ from tenacity import wait_none
 
 from conftest import load_fixture
 from talent_scout.llm import LLMError
-from talent_scout.models import BatchSkills, HiringRequest, IntakeResult, PostingSkills, RelevanceResult, SearchPlan
+from talent_scout.models import (
+    BatchSkills,
+    BriefDraft,
+    HiringOutlook,
+    InsightDraft,
+    HiringRequest,
+    IntakeResult,
+    PostingSkills,
+    RelevanceResult,
+    SearchPlan,
+)
 from talent_scout.tools.adzuna_client import AdzunaClient
 
 
@@ -31,6 +42,7 @@ class FakeGateway:
         relevance: Callable[[str], bool] | Exception | None = None,
         skills: Callable[[str], list[str]] | None = None,
         skill_failures: int = 0,
+        drafts: list[BriefDraft] | None = None,
     ) -> None:
         self.outputs = list(outputs)
         self.plan = plan or SearchPlan(title_variants=["data analyst"], where="Bangalore", country_code="in")
@@ -46,6 +58,9 @@ class FakeGateway:
         self.skills = skills or (lambda text: [])
         self.skill_failures = skill_failures
         self.skill_calls = 0
+        # drafts: scripted BriefDrafts in order; when they run out, a valid draft built from the input
+        self.drafts = list(drafts or [])
+        self.brief_prompts: list[list[BaseMessage]] = []
 
     def call_structured(self, schema: type[BaseModel], messages: list) -> BaseModel:
         if schema is SearchPlan:
@@ -57,6 +72,9 @@ class FakeGateway:
                 raise LLMError("The model did not return a valid BatchSkills.")
             postings = re.findall(r"^id: (\S+) \| title: .*\ntext: (.*)$", messages[-1].content, flags=re.M)
             return BatchSkills(postings=[PostingSkills(job_id=i, skills=self.skills(text)) for i, text in postings])
+        if schema is BriefDraft:
+            self.brief_prompts.append(messages)
+            return self.drafts.pop(0) if self.drafts else good_draft(brief_data(messages))
         if schema is RelevanceResult:
             self.relevance_calls += 1
             if isinstance(self.relevance, Exception):
@@ -116,4 +134,28 @@ def intake_result(
         is_clear=clear,
         questions=questions or [],
         assumptions=assumptions or [],
+    )
+
+
+def brief_data(messages: list[BaseMessage]) -> dict:
+    """The JSON between the DATA markers of the synthesize_brief prompt."""
+    return json.loads(re.search(r"<<<DATA\n(.*)\nDATA>>>", messages[-1].content, flags=re.S).group(1))
+
+
+def good_draft(data: dict) -> BriefDraft:
+    """A draft that passes every validator check, using only numbers from the input."""
+    posts, salary = data["postings"], data["salary"]
+    widened = any("widened location" in s for s in data["search"]["broadening_steps"])
+    summary = f"We found {posts['relevant']} relevant postings for this role."
+    summary += " The search was widened to the whole country." if widened else " Demand is steady."
+    pay = "Pay is rarely disclosed in these postings." if salary["n_disclosed"] < 10 else "Pay is often disclosed."
+    return BriefDraft(
+        summary=summary,
+        insights=[
+            InsightDraft(statement=f"There are {posts['relevant']} relevant postings.", metric_ref="volume"),
+            InsightDraft(statement=pay, metric_ref="salary"),
+            InsightDraft(statement="Few skills are named in the short snippets.", metric_ref="skills"),
+        ],
+        recommended_job_title=data["top_titles"][0]["title"] if data["top_titles"] else "Data Analyst",
+        hiring_outlook=HiringOutlook(label="Competitive", reason="Demand is moderate, based on posting data only."),
     )

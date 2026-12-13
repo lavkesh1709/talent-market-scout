@@ -1,8 +1,7 @@
 """build_graph(): wires nodes and conditional edges (DESIGN.md 3.2).
 
-Built so far: clarification (M3), search + fetch loop (M4), dedupe/relevance/broaden (M5),
-statistics (M6), skill analysis (M7). `synthesize_brief` is a placeholder that ends the run;
-M8 replaces it.
+The full pipeline: clarification, search with a model-driven fetch loop, dedupe and relevance,
+broadening, statistics, skill analysis, and a brief that is validated and retried.
 """
 
 import inspect
@@ -15,21 +14,17 @@ from langgraph.graph.state import CompiledStateGraph
 
 from talent_scout import models
 from talent_scout.nodes.analyze import analyze_batches
+from talent_scout.nodes.brief import synthesize_brief
 from talent_scout.nodes.clarify import ask_user
 from talent_scout.nodes.fetch import agent_fetch, execute_tools
 from talent_scout.nodes.filtering import dedupe_node, filter_relevance
-from talent_scout.nodes.finalize import finalize_no_data
+from talent_scout.nodes.finalize import finalize, finalize_no_data
 from talent_scout.nodes.intake import intake
 from talent_scout.nodes.plan import broaden_search, plan_search
 from talent_scout.nodes.stats_node import compute_stats
-from talent_scout.routing import route_after_agent, route_after_intake, route_enough
+from talent_scout.nodes.validate import validate_brief
+from talent_scout.routing import route_after_agent, route_after_intake, route_after_validate, route_enough
 from talent_scout.state import State
-
-
-def synthesize_brief_placeholder(state: State) -> dict:
-    """Replaced in M8 by synthesize_brief -> validate_brief -> ... -> finalize."""
-    print("-> synthesize_brief: not built yet (M8)")
-    return {}
 
 
 def make_checkpointer() -> MemorySaver:
@@ -58,7 +53,9 @@ def build_graph(checkpointer: BaseCheckpointSaver | None = None) -> CompiledStat
     builder.add_node("broaden_search", broaden_search)
     builder.add_node("compute_stats", compute_stats)
     builder.add_node("analyze_batches", analyze_batches)
-    builder.add_node("synthesize_brief", synthesize_brief_placeholder)
+    builder.add_node("synthesize_brief", synthesize_brief)
+    builder.add_node("validate_brief", validate_brief)
+    builder.add_node("finalize", finalize)
     builder.add_node("finalize_no_data", finalize_no_data)
 
     builder.add_edge(START, "intake")
@@ -81,7 +78,10 @@ def build_graph(checkpointer: BaseCheckpointSaver | None = None) -> CompiledStat
 
     builder.add_edge("compute_stats", "analyze_batches")
     builder.add_edge("analyze_batches", "synthesize_brief")
-    builder.add_edge("synthesize_brief", END)
+    builder.add_edge("synthesize_brief", "validate_brief")
+    # Decision 3: brief passes the checks, or retry with the errors (at most MAX_BRIEF_ATTEMPTS).
+    builder.add_conditional_edges("validate_brief", route_after_validate, ["synthesize_brief", "finalize"])
+    builder.add_edge("finalize", END)
     builder.add_edge("finalize_no_data", END)
 
     # A checkpointer is required for interrupt(): it saves the state at the pause so

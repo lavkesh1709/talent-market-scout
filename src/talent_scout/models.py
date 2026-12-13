@@ -244,6 +244,10 @@ class Brief(BaseModel):
     recommendations: Recommendations | None = Field(default=None, description="Null when status is insufficient_data")
     hiring_outlook: HiringOutlook | None = Field(default=None, description="Null only when status is insufficient_data")
     stats: MarketStats | None = Field(default=None, description="Computed statistics; null when there were no postings")
+    # Agreed addition: lets a reader trace every skill figure in the text (e.g. "SQL in 4 of 49 postings").
+    skill_counts: list[SkillCount] = Field(
+        default_factory=list, description="Top skills with posting counts and shares; computed by code"
+    )
     run_notes: RunNotes = Field(description="How the brief was produced")
 
     @model_validator(mode="after")

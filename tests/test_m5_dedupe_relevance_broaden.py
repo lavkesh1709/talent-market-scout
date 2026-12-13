@@ -247,7 +247,7 @@ def test_niche_query_broadens_at_most_twice_then_continues(tmp_path: Path, monke
     assert len(result["broaden_log"]) == 2
     assert result["broaden_log"][1].endswith("widened location from Bangalore to all of India")
     assert 0 < len(result["jobs_relevant"]) < config.MIN_RELEVANT_POSTINGS
-    assert "final_brief" not in result  # continued to compute_stats, not finalize_no_data (D9)
+    assert result["final_brief"].status == "ok"  # continued to stats and a full brief, not finalize_no_data (D9)
     assert fake.relevance_calls == 3 and len(sent) == 3
 
 
