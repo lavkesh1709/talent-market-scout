@@ -11,7 +11,8 @@ from pydantic import BaseModel
 from tenacity import wait_none
 
 from conftest import load_fixture
-from talent_scout.models import HiringRequest, IntakeResult, RelevanceResult, SearchPlan
+from talent_scout.llm import LLMError
+from talent_scout.models import BatchSkills, HiringRequest, IntakeResult, PostingSkills, RelevanceResult, SearchPlan
 from talent_scout.tools.adzuna_client import AdzunaClient
 
 
@@ -28,6 +29,8 @@ class FakeGateway:
         plan: SearchPlan | None = None,
         tool_replies: list[AIMessage] | None = None,
         relevance: Callable[[str], bool] | Exception | None = None,
+        skills: Callable[[str], list[str]] | None = None,
+        skill_failures: int = 0,
     ) -> None:
         self.outputs = list(outputs)
         self.plan = plan or SearchPlan(title_variants=["data analyst"], where="Bangalore", country_code="in")
@@ -39,11 +42,21 @@ class FakeGateway:
         # relevance: a predicate on each title (default: every title is relevant), or an exception to raise
         self.relevance = relevance
         self.relevance_calls = 0
+        # skills: posting text -> skills found (default: none); the first `skill_failures` calls raise LLMError
+        self.skills = skills or (lambda text: [])
+        self.skill_failures = skill_failures
+        self.skill_calls = 0
 
     def call_structured(self, schema: type[BaseModel], messages: list) -> BaseModel:
         if schema is SearchPlan:
             self.plan_calls += 1
             return self.plan
+        if schema is BatchSkills:
+            self.skill_calls += 1
+            if self.skill_calls <= self.skill_failures:
+                raise LLMError("The model did not return a valid BatchSkills.")
+            postings = re.findall(r"^id: (\S+) \| title: .*\ntext: (.*)$", messages[-1].content, flags=re.M)
+            return BatchSkills(postings=[PostingSkills(job_id=i, skills=self.skills(text)) for i, text in postings])
         if schema is RelevanceResult:
             self.relevance_calls += 1
             if isinstance(self.relevance, Exception):

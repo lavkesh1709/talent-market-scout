@@ -42,6 +42,11 @@ Tests never touch the network (it is blocked in `tests/conftest.py`): Adzuna is 
 - **One retry layer.** The provider's built-in retries are switched off and `llm.py` retries rate limits, server and network errors itself (4 attempts, exponential backoff), so quota use is predictable. A persistent rate limit ends the run with "LLM quota exhausted; try later or switch LLM_MODEL".
 - **Checkpointer types.** Recent LangGraph versions only restore allow-listed types from a checkpoint; `graph.make_checkpointer()` registers every model in `models.py`, so resuming a paused run keeps working.
 
+## Known limitations (found so far)
+
+- **Skills are badly under-counted.** Adzuna returns only the first 500 characters of each description, and those are mostly company boilerplate. In 62 real "Data Analyst, Bangalore" postings, SQL appears in the snippet text of only 6, Python in 3, Power BI in 2 and Excel in none; the LLM's extraction matches the text. Skill shares are therefore lower bounds, and skills confidence is never above Medium.
+- **Real salaries are rare.** Only about 5 to 8% of Indian postings state a salary, and most US salaries are Adzuna estimates, which are excluded.
+
 ## Differences from DESIGN.md
 
 - Python 3.10+ instead of 3.11+.

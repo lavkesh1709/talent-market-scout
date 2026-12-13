@@ -1,15 +1,16 @@
 """Pure functions: no LLM, no I/O, fully unit-tested.
 
 Code computes every number in the brief (D15): dedupe, salary, demand, confidence and
-outlook signals live here. Skill merging (section 7.3) is added in M7.
+outlook signals and skill merging live here.
 """
 
+import random
 import re
 from collections import Counter
 from datetime import datetime
 
 from talent_scout import config
-from talent_scout.models import Job, MarketStats, SalaryStats
+from talent_scout.models import Job, MarketStats, PostingSkills, SalaryStats, SkillCount
 
 _PUNCT = re.compile(r"[^\w\s]")
 _SPACES = re.compile(r"\s+")
@@ -251,3 +252,85 @@ def outlook_signals(stats: MarketStats, skill_shares: list[float], target_postin
 def _round(value: float | None, digits: int = 0) -> float | None:
     """Salaries to whole units, ages to one decimal: brief numbers stay readable and checkable."""
     return None if value is None else round(value, digits)
+
+
+# ---------- skills (section 7.3) ----------
+
+# Spelling variants -> one canonical name, so "postgres" and "PostgreSQL" count as one skill.
+# Keys are lowercase with single spaces (see skill_key).
+SKILL_ALIASES = {
+    "postgres": "PostgreSQL", "postgresql": "PostgreSQL", "postgre sql": "PostgreSQL",
+    "js": "JavaScript", "javascript": "JavaScript", "java script": "JavaScript",
+    "ts": "TypeScript", "typescript": "TypeScript",
+    "k8s": "Kubernetes", "kubernetes": "Kubernetes",
+    "power bi": "Power BI", "powerbi": "Power BI", "microsoft power bi": "Power BI", "ms power bi": "Power BI",
+    "excel": "Excel", "ms excel": "Excel", "microsoft excel": "Excel", "advanced excel": "Excel",
+    "sql": "SQL", "mssql": "SQL Server", "ms sql": "SQL Server", "sql server": "SQL Server",
+    "python": "Python", "python3": "Python", "python 3": "Python",
+    "node": "Node.js", "nodejs": "Node.js", "node.js": "Node.js",
+    "react": "React", "reactjs": "React", "react.js": "React",
+    "aws": "AWS", "amazon web services": "AWS",
+    "gcp": "GCP", "google cloud": "GCP", "google cloud platform": "GCP",
+    "azure": "Azure", "microsoft azure": "Azure",
+    "ml": "Machine Learning", "machine learning": "Machine Learning",
+    "golang": "Go", "go": "Go",
+    "c#": "C#", "csharp": "C#", ".net": ".NET", "dotnet": ".NET",
+    "ci/cd": "CI/CD", "cicd": "CI/CD",
+    "tableau": "Tableau", "r": "R", "sas": "SAS", "spark": "Spark", "apache spark": "Spark", "pyspark": "PySpark",
+}
+
+# The prompt already says "no soft skills"; code removes the ones that slip through.
+SOFT_SKILLS = {
+    "communication", "communication skills", "teamwork", "team player", "problem solving", "problem-solving",
+    "leadership", "attention to detail", "analytical skills", "analytical thinking", "stakeholder management",
+    "time management", "collaboration", "interpersonal skills", "critical thinking", "presentation skills",
+}
+
+
+def skill_key(name: str) -> str:
+    """Lowercase, single spaces, no trailing punctuation. Keeps inner symbols: 'C++', 'C#', 'Node.js' stay distinct."""
+    return _SPACES.sub(" ", name.lower()).strip().strip(".,;:")
+
+
+def canonical_skill(name: str) -> str | None:
+    """Canonical display name, or None for empty strings and soft skills."""
+    key = skill_key(name)
+    if not key or key in SOFT_SKILLS:
+        return None
+    return SKILL_ALIASES.get(key, name.strip().strip(".,;:"))
+
+
+def skill_counts(findings: list[PostingSkills], n_analysed: int) -> list[SkillCount]:
+    """Count each skill ONCE per posting (a set per posting), merge variants, keep the top 15.
+
+    share = postings mentioning the skill / postings analysed.
+    """
+    counts: Counter[str] = Counter()
+    display: dict[str, str] = {}  # key -> first canonical spelling seen
+    for finding in findings:
+        keys_in_posting: set[str] = set()
+        for raw in finding.skills:
+            name = canonical_skill(raw)
+            if name is None:
+                continue
+            key = skill_key(name)
+            display.setdefault(key, name)
+            keys_in_posting.add(key)
+        counts.update(keys_in_posting)
+    ranked = sorted(counts.items(), key=lambda item: (-item[1], display[item[0]].lower()))
+    return [SkillCount(skill=display[key], count=n, share=share(n, n_analysed))
+            for key, n in ranked[:config.TOP_SKILLS_KEPT]]
+
+
+def recommendable_skills(counts: list[SkillCount]) -> list[str]:
+    """Skills for the recommendations: only those seen in at least 2 postings (section 7.3)."""
+    return [c.skill for c in counts if c.count >= config.MIN_POSTINGS_FOR_SKILL_RECOMMENDATION]
+
+
+def sample_for_analysis(jobs: list[Job]) -> list[Job]:
+    """Above MAX_POSTINGS_ANALYSED, a random sample with a fixed seed (same input -> same sample), in original order."""
+    if len(jobs) <= config.MAX_POSTINGS_ANALYSED:
+        return jobs
+    rng = random.Random(config.SAMPLE_SEED)
+    chosen = set(rng.sample(range(len(jobs)), config.MAX_POSTINGS_ANALYSED))
+    return [job for i, job in enumerate(jobs) if i in chosen]

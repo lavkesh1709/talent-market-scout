@@ -145,6 +145,14 @@ class PostingSkills(BaseModel):
     )
 
 
+class BatchSkills(BaseModel):
+    """LLM output of `analyze_batches` for one batch (structured output needs one object, not a bare list)."""
+
+    postings: list[PostingSkills] = Field(
+        default_factory=list, description="One entry per posting in the batch, in the same order"
+    )
+
+
 class RelevanceResult(BaseModel):
     """LLM output of `filter_relevance` for one batch of numbered titles."""
 
