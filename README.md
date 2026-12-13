@@ -77,7 +77,7 @@ A typical run takes 20 to 110 seconds and makes 7 to 20 LLM calls.
 ## Tests
 
 ```bash
-pytest                                # 276 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
+pytest                                # 282 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
 python scripts/run_matrix.py          # LIVE: 11 varied requests with scripted answers -> docs/run_matrix_results.md
 python scripts/make_samples.py        # LIVE: regenerates samples/
 ```
@@ -91,12 +91,13 @@ DESIGN.md section 11 lists 24 cases; each has a test or a run-matrix case. The m
 - **More than 200 postings:** analysed in batches of 25 (always batched). Above 400, a fixed-seed sample is taken and noted.
 - **Niche roles or small locations:** the search broadens at most twice. Level 1 uses looser titles and a doubled date window; level 2 widens to the whole country. After that the agent continues with what it has, marks everything Low confidence and says so. With zero relevant postings it returns an `insufficient_data` brief.
 - **Vague requests or answers:** the agent asks again, at most 2 rounds, then applies defaults and records them. It never replaces an unsupported country with one the user did not name.
-- **Salary data:** pay is normalised to annual (hourly × 2080, monthly × 12), using the midpoint of a range. Outliers are dropped. Adzuna's predicted salaries are excluded and counted, and "no salary disclosed" is stated plainly.
+- **Salary data:** a range counts as its midpoint, and all figures are annual. Adzuna has no salary-period field, yet about 1.4% of real salaries in our data are clearly hourly, daily or monthly (for example GBP 14, GBP 350, INR 5,000). Anything below a per-currency floor that no full-time annual salary could fall under (e.g. 8,000 GBP, 100,000 INR) is left out and counted, never converted by guesswork. This runs before outlier removal, so a role paid mostly by the hour cannot report "13 GBP a year". Outliers (below 0.2× or above 5× the median) are dropped, Adzuna's predicted salaries are excluded and counted, and "no salary disclosed" is stated plainly.
 - **API problems:** 429s, timeouts and 5xx errors are retried with backoff. Errors reach the model as text. A dead or exhausted API ends with an `insufficient_data` brief that names the cause. On the LLM side, malformed output is retried once, then the fallback model answers.
 
 ## Known limitations
 
 - **Descriptions are truncated, so skills are under-counted.** Adzuna returns only the first 500 characters of each description, mostly company boilerplate. In 62 real "Data Analyst, Bangalore" postings, SQL appears in the snippet text of only 6. Skill shares are lower bounds, and skills confidence is never High.
+- **Non-annual salaries are dropped, not converted.** A genuinely low annual salary, such as a part-time role, below the floor is also left out. The brief says how many figures were left out.
 - **Predicted salaries are excluded, so pay coverage is often low.** About 5 to 10% of Indian postings state a salary. Most US salaries are Adzuna estimates, which we exclude.
 - **The hiring outlook uses demand data only.** Postings show how many employers are hiring, not how many candidates exist. The outlook is a reasoned guess from volume, recency, employer concentration and pay disclosure, and the brief says so.
 - **`MemorySaver` is in-memory.** A paused run is lost if the process exits.

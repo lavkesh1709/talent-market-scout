@@ -49,8 +49,9 @@ def render_stats(s: MarketStats, skills: list[SkillCount], n_analysed: int) -> l
                      f"middle 50% {money(sal.p25)} to {money(sal.p75)}")
     else:
         lines.append("- Salary: not disclosed in these postings")
+    not_annual = f"; {sal.n_not_annual} non-annual figures left out" if sal.n_not_annual else ""
     lines.append(f"- Pay disclosed in {percent(sal.disclosure_share)} of postings; "
-                 f"{sal.n_predicted_excluded} Adzuna salary estimates excluded")
+                 f"{sal.n_predicted_excluded} Adzuna salary estimates excluded{not_annual}")
     if s.top_employers:
         employers = ", ".join(f"{name} ({n})" for name, n in s.top_employers)
         lines.append(f"- Top employers: {employers}; top 5 share {percent(s.employer_concentration_top5)}")

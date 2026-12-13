@@ -57,12 +57,12 @@ def test_outliers_below_point_two_or_above_five_times_the_median_are_dropped() -
 
 
 def test_only_real_salaries_count_and_predicted_ones_are_excluded_and_counted() -> None:
-    jobs = [job(1, lo=100, hi=200), job(2, lo=300), job(3, lo=999, hi=999, predicted=True),
-            job(4, lo=120, predicted=None),  # unknown flag: "not true", so treated as real
+    jobs = [job(1, lo=1_000_000, hi=2_000_000), job(2, lo=3_000_000), job(3, lo=999, hi=999, predicted=True),
+            job(4, lo=1_200_000, predicted=None),  # unknown flag: "not true", so treated as real
             job(5)]  # no salary
     s = stats.salary_stats(jobs, "INR")
     assert s.n_disclosed == 3 and s.n_predicted_excluded == 1 and s.n_dropped_outliers == 0
-    assert s.median == 150 and s.p25 == 135 and s.p75 == 225  # values 150, 300, 120
+    assert s.median == 1_500_000 and s.p25 == 1_350_000 and s.p75 == 2_250_000  # values 1.5M, 3M, 1.2M
     assert s.disclosure_share == 0.6 and s.currency == "INR" and s.period == "year"
 
 
@@ -73,7 +73,7 @@ def test_no_disclosed_salary_gives_none_fields() -> None:
 
 
 def test_outlier_removal_inside_salary_stats() -> None:
-    jobs = [job(i, lo=v) for i, v in enumerate([1_000_000, 1_100_000, 1_200_000, 50_000, 90_000_000])]
+    jobs = [job(i, lo=v) for i, v in enumerate([1_000_000, 1_100_000, 1_200_000, 150_000, 90_000_000])]
     s = stats.salary_stats(jobs, "INR")
     assert s.n_disclosed == 3 and s.n_dropped_outliers == 2 and s.median == 1_100_000
 
@@ -160,7 +160,7 @@ def test_confidence_thresholds_live_in_config() -> None:
 
 
 def test_outlook_signals_are_demand_side_numbers() -> None:
-    m = stats.market_stats([job(1, lo=100, days_old=40), job(2, days_old=5)], {}, "INR", NOW)
+    m = stats.market_stats([job(1, lo=1_000_000, days_old=40), job(2, days_old=5)], {}, "INR", NOW)
     signals = stats.outlook_signals(m, skill_shares=[0.9, 0.41, 0.4, 0.1], target_postings=100)
     assert signals == {
         "relevant_postings": 2,
@@ -198,3 +198,41 @@ def test_thin_data_gets_a_low_confidence_note_and_low_confidence_everywhere() ->
         "Only 7 relevant postings (fewer than 15), so every finding has Low confidence."]
     for ref in ("volume", "recency", "employers", "salary", "skills", "pay_transparency"):
         assert stats.confidence(ref, 7, 7, 7)[0] == "Low"
+
+
+
+# ---------- salaries that are not annual (assignment edge case: hourly vs annual) ----------
+
+
+def test_non_annual_salaries_are_left_out_and_counted() -> None:
+    # Real cases from cached Adzuna data: GBP 14 (hourly), GBP 350 (a day rate), GBP 4,160 (likely monthly).
+    jobs = [job(1, lo=14), job(2, lo=350), job(3, lo=4_160), job(4, lo=30_000, hi=34_000), job(5, lo=40_000)]
+    s = stats.salary_stats(jobs, "GBP")
+    assert s.n_not_annual == 3 and s.n_disclosed == 2 and s.median == 36_000 and s.n_dropped_outliers == 0
+
+
+def test_a_role_paid_mostly_hourly_does_not_report_an_hourly_median() -> None:
+    # The garbage case this rule exists for: without the floor the median would be "13 GBP a year".
+    jobs = [job(i, lo=v) for i, v in enumerate([12, 13, 14, 25_000])]
+    s = stats.salary_stats(jobs, "GBP")
+    assert s.n_not_annual == 3 and s.median == 25_000 and s.n_disclosed == 1
+
+
+def test_unknown_currency_has_no_floor() -> None:
+    assert stats.split_implausible([14.0, 50_000.0], "local currency") == ([14.0, 50_000.0], 0)
+
+
+def test_floors_cover_every_supported_currency() -> None:
+    assert set(config.COUNTRY_CURRENCY.values()) == set(config.MIN_ANNUAL_SALARY)
+
+
+def test_non_annual_salaries_are_explained_in_run_notes() -> None:
+    from talent_scout.nodes.stats_node import compute_stats
+
+    state = {"jobs_relevant": [job(1, lo=14), job(2, lo=40_000)], "counts": {},
+             "request": HiringRequest(role="Healthcare Assistant", country_code="gb"),
+             "search_plan": SearchPlan(title_variants=["healthcare assistant"], where="", country_code="gb")}
+    out = compute_stats(state)
+    assert out["errors"] == ["Only 2 relevant postings (fewer than 15), so every finding has Low confidence.",
+                             "1 stated salaries were below 8,000 GBP a year, so they look hourly, daily or monthly; "
+                             "they were left out of the salary figures."]

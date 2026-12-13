@@ -54,6 +54,14 @@ COUNTRY_CURRENCY = {
 ANNUAL_MULTIPLIERS = {"hour": 2080, "day": 260, "week": 52, "month": 12, "year": 1}
 TOP_EMPLOYERS_KEPT = 5
 TOP_TITLES_KEPT = 10
+# Adzuna has no salary-period field and its figures should be annual, but about 1.4% of real salaries in our
+# cached data are clearly hourly, daily or monthly (e.g. GBP 14, GBP 350, INR 5,000). A value below this
+# floor cannot be a full-time annual salary in that currency, so it is left out and counted, never converted
+# by guesswork. Floors are deliberately low (well under each country's annual minimum wage).
+MIN_ANNUAL_SALARY = {
+    "AUD": 15_000, "BRL": 10_000, "CAD": 15_000, "CHF": 20_000, "EUR": 8_000, "GBP": 8_000, "INR": 100_000,
+    "MXN": 50_000, "NZD": 15_000, "PLN": 25_000, "SGD": 10_000, "USD": 10_000, "ZAR": 30_000,
+}
 OUTLIER_LOW_FACTOR = 0.2   # drop salaries below 0.2x the median
 OUTLIER_HIGH_FACTOR = 5.0  # drop salaries above 5x the median
 TOP_SKILLS_KEPT = 15

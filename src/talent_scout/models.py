@@ -114,6 +114,9 @@ class SalaryStats(BaseModel):
     n_disclosed: int = Field(description="Real (non-predicted) salaries kept after outlier removal")
     n_dropped_outliers: int = Field(default=0, description="Salaries dropped as below 0.2x or above 5x the median")
     n_predicted_excluded: int = Field(default=0, description="Postings skipped because Adzuna predicted the salary")
+    n_not_annual: int = Field(
+        default=0, description="Real salaries below the currency's annual floor (likely hourly/daily/monthly), left out"
+    )
     disclosure_share: float = Field(description="n_disclosed / postings analysed, 0 to 1")
 
 

@@ -303,3 +303,12 @@ def test_salaries_reach_the_model_as_whole_numbers() -> None:
     use(FakeGateway([]))
     salary = brief_input(bangalore_state())["salary"]
     assert all(isinstance(salary[k], int) for k in ("median", "p25", "p75"))
+
+
+def test_non_annual_salaries_show_in_market_data_and_may_be_quoted() -> None:
+    use(FakeGateway([]))
+    state = bangalore_state()
+    state["stats"].salary.n_not_annual = 2
+    assert brief_input(state)["salary"]["not_annual_excluded"] == 2  # the model may quote it
+    md = render_markdown(assemble_brief(draft_for(state), state))
+    assert "2 non-annual figures left out" in md

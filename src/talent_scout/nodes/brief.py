@@ -90,7 +90,8 @@ def brief_input(state: State) -> dict[str, Any]:
         "salary": {"currency": s.salary.currency, "period": "year", "n_disclosed": s.salary.n_disclosed,
                    "disclosed_pct": pct(s.salary.disclosure_share), "median": whole(s.salary.median),
                    "p25": whole(s.salary.p25), "p75": whole(s.salary.p75),
-                   "predicted_excluded": s.salary.n_predicted_excluded, "outliers_dropped": s.salary.n_dropped_outliers},
+                   "predicted_excluded": s.salary.n_predicted_excluded, "outliers_dropped": s.salary.n_dropped_outliers,
+                   "not_annual_excluded": s.salary.n_not_annual},
         "skills": [{"skill": c.skill, "postings": c.count, "share_pct": pct(c.share)} for c in skills],
         "top_titles": [{"title": t, "postings": n} for t, n in s.top_titles],
         "outlook_signals": {

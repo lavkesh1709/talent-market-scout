@@ -130,6 +130,14 @@ def remove_outliers(values: list[float]) -> tuple[list[float], int]:
     return kept, len(values) - len(kept)
 
 
+def split_implausible(values: list[float], currency: str) -> tuple[list[float], int]:
+    """Keep values that can be a full-time annual salary; return (kept, count below the floor).
+    Unknown currencies have no floor."""
+    floor = config.MIN_ANNUAL_SALARY.get(currency, 0)
+    kept = [v for v in values if v >= floor]
+    return kept, len(values) - len(kept)
+
+
 def salary_stats(jobs: list[Job], currency: str) -> SalaryStats:
     """Salary from real (employer-stated) figures only; Adzuna's predicted salaries are excluded and counted."""
     predicted = [j for j in jobs if j.salary_is_predicted is True and has_salary(j)]
@@ -139,6 +147,8 @@ def salary_stats(jobs: list[Job], currency: str) -> SalaryStats:
         value = salary_value(job)
         if value is not None:
             values.append(to_annual(value))  # Adzuna figures are annual already: a no-op kept for clarity
+    # Before outlier removal, so a cluster of hourly rates cannot become the median.
+    values, not_annual = split_implausible(values, currency)
     kept, dropped = remove_outliers(values)
     return SalaryStats(
         currency=currency,
@@ -148,6 +158,7 @@ def salary_stats(jobs: list[Job], currency: str) -> SalaryStats:
         n_disclosed=len(kept),
         n_dropped_outliers=dropped,
         n_predicted_excluded=len(predicted),
+        n_not_annual=not_annual,
         disclosure_share=share(len(kept), len(jobs)),
     )
 

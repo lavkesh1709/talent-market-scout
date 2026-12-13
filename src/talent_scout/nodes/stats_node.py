@@ -13,6 +13,8 @@ def compute_stats(state: State) -> dict:
     result = stats.market_stats(jobs, state.get("counts", {}), currency, now=datetime.now(timezone.utc))
 
     warnings = stats_warnings(result.n_undated, state["request"].currency, currency, result.n_relevant)
+    if result.salary.n_not_annual:
+        warnings.append(not_annual_warning(result.salary.n_not_annual, currency))
     s = result.salary
     salary_text = f"median {s.median:,.0f} {currency}" if s.median is not None else "no salary disclosed"
     print(f"-> compute_stats: {result.n_relevant} relevant, {s.n_disclosed} real salaries ({salary_text}), "
@@ -37,3 +39,9 @@ def stats_warnings(n_undated: int, requested_currency: str | None, currency: str
         # D13: never convert; say so instead.
         warnings.append(f"Salaries are shown in {currency} (the search country's currency), not {requested}; no conversion is applied.")
     return warnings
+
+
+def not_annual_warning(n: int, currency: str) -> str:
+    floor = config.MIN_ANNUAL_SALARY.get(currency, 0)
+    return (f"{n} stated salaries were below {floor:,} {currency} a year, so they look hourly, daily or monthly; "
+            "they were left out of the salary figures.")

@@ -6,7 +6,7 @@
       "round": 1,
       "questions": [
         "Which kind of engineer do you mean, e.g. software, civil, mechanical or electrical?",
-        "Should I search the whole of Texas or a specific city, e.g. Austin, Houston or Dallas?"
+        "Should I search the whole of Texas or one city, e.g. Austin, Houston or Dallas?"
       ],
       "answer": "Software engineer, in Austin"
     },
@@ -16,8 +16,8 @@
         "titles": [
           "software engineer",
           "software developer",
-          "swe",
-          "application developer"
+          "software applications engineer",
+          "backend software engineer"
         ],
         "where": "Austin",
         "country": "us",
