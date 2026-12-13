@@ -1,0 +1,15 @@
+{
+  "request": {
+    "country": "xx",
+    "page": 1,
+    "what": "data analyst",
+    "results_per_page": 50
+  },
+  "status": 404,
+  "body": {
+    "exception": "UNSUPPORTED_COUNTRY",
+    "__CLASS__": "Adzuna::API::Response::Exception",
+    "display": "The currently supported ISO 3166 country codes are at, au, be, br, ca, ch, de, es, fr, gb, in, it, mx, nl, nz, pl, sg, us, za",
+    "doc": "https://api.adzuna.com/v1/doc"
+  }
+}

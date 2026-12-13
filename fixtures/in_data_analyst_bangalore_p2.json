@@ -1,0 +1,1491 @@
+{
+  "request": {
+    "country": "in",
+    "page": 2,
+    "what": "data analyst",
+    "where": "Bangalore",
+    "results_per_page": 50,
+    "max_days_old": 30
+  },
+  "status": 200,
+  "body": {
+    "results": [
+      {
+        "longitude": 77.59837,
+        "redirect_url": "https://www.adzuna.in/details/5978647204?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "contract_time": "full_time",
+        "latitude": 12.95703,
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "AstraZeneca"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk3ODY0NzIwNCIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.Ro384Am20yRjfK1srDWQiLY40Mt9FEDdlpR9VtbsEg4",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "title": "Analyst - Data Engineer",
+        "id": "5978647204",
+        "salary_is_predicted": "0",
+        "created": "2026-11-25T22:34:38Z",
+        "description": "Job Title: Analyst - Data Engineer Grade : C3 Shift: 2 pm to 11 pm IST Role: Individual contributor role. Location: Manyata Tech Park, Bangalore. Introduction to role: Are you ready to dive into the world of commercial analytics and make a real impact? Data Engineer or MLOps & AI Engineer is an incredible opportunity within the Data Science & Advanced Analytics team to support the transformation of AI/ML for Alexion’s Rare Disease Unit by crafting, developing, and fielding data science solution…"
+      },
+      {
+        "description": "ANALYST DATA & INSIGHTS Posting Start Date: 12/7/26 At TE, you will unleash your potential working with people from diverse backgrounds and industries to create a safer, sustainable and more connected world. Job Description: Job Overview We are seeking a strategic thinker, analytical storyteller, and trusted advisor to join our Industrial BU. This role is ideal for an analytics professional who combines technical expertise with strong business acumen and can transform complex data into actionab…",
+        "created": "2026-12-08T12:45:59Z",
+        "id": "5994272064",
+        "salary_is_predicted": "0",
+        "title": "ANALYST DATA & INSIGHTS",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "label": "PR, Advertising & Marketing Jobs",
+          "tag": "pr-advertising-marketing-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NDI3MjA2NCIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.d4TAGko-wdFa4uIVSoOprUZh4B1KL1fbRS04tis0RZo",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "TE Connectivity"
+        },
+        "latitude": 12.95703,
+        "longitude": 77.59837,
+        "redirect_url": "https://www.adzuna.in/details/5994272064?utm_medium=api&utm_source=APP_ID_REDACTED"
+      },
+      {
+        "company": {
+          "display_name": "BlackRock",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "label": "IT Jobs",
+          "tag": "it-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI1OTk2MjY3OTc4In0.ipWKN401kPkkks1jKaXUzQFBnkc3YyZTCLHSbnIhNWo",
+        "longitude": 77.60024,
+        "redirect_url": "https://www.adzuna.in/details/5996267978?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "latitude": 12.9706,
+        "contract_time": "full_time",
+        "description": "About this role About Preqin (A BlackRock Company) Preqin, part of BlackRock, is a global leader in alternative assets data and intelligence. Preqin is at the forefront of delivering high-quality data, research, and technology solutions that power better investment decisions. The Company Intelligence (CI) team is central to this mission — transforming fragmented market signals into structured, decision-ready intelligence across companies, deals, and ownership networks. About the role We are hir…",
+        "created": "2026-12-09T22:27:53Z",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Richmond Town, Bangalore",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore",
+            "Richmond Town"
+          ]
+        },
+        "id": "5996267978",
+        "salary_is_predicted": "0",
+        "title": "Analyst, Data Management"
+      },
+      {
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs",
+          "tag": "it-jobs"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5OTE3MTA5MCIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.3-KaEp6BGQShQwGyIRFCP6RgMZmYKJxZRJioqzweWbQ",
+        "company": {
+          "display_name": "BlackRock",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "redirect_url": "https://www.adzuna.in/details/5999171090?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "description": "About this role About Preqin (A BlackRock Company) Preqin, part of BlackRock, is a global leader in alternative assets data and intelligence. Preqin is at the forefront of delivering high-quality data, research, and technology solutions that power better investment decisions. The Company Intelligence (CI) team is central to this mission - transforming fragmented market signals into structured, decision-ready intelligence across companies, deals, and ownership networks. About the role We are hir…",
+        "created": "2026-12-11T12:44:27Z",
+        "id": "5999171090",
+        "salary_is_predicted": "0",
+        "title": "Analyst, Data Management",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location"
+        }
+      },
+      {
+        "created": "2026-11-30T18:17:22Z",
+        "description": "Company Qualcomm India Private Limited Job Area Human Resources Group, Human Resources Group > HR Management Systems General Summary Data Management Analyst Job Summary The Data management Administrator is responsible for the creation, maintenance, governance, and lifecycle management of workforce within Workday. This role serves as the primary administrator for all kinds of employee data management in Workday including position management processes and acts as the operational liaison between b…",
+        "title": "Data Management Analyst (EMEA Time Zone)",
+        "id": "5983333916",
+        "salary_is_predicted": "0",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4MzMzMzkxNiIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.uAZBik-N37BBW6IuzcUvreOO8K0ImR6CtsUbiC2UMVs",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "tag": "hr-jobs",
+          "label": "HR & Recruitment Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Qualcomm"
+        },
+        "contract_time": "full_time",
+        "redirect_url": "https://www.adzuna.in/details/5983333916?utm_medium=api&utm_source=APP_ID_REDACTED"
+      },
+      {
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs",
+          "tag": "it-jobs"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI1OTk4MTE5ODY5In0.9vAwUCgQNIFIFWe6VP6YDN1kGIrsGbqNEMYgmmAmj0c",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Azira"
+        },
+        "contract_time": "full_time",
+        "redirect_url": "https://www.adzuna.in/details/5998119869?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "description": "Why This Role Matters This role will contribute to building and maintaining high-quality geospatial data that supports Azira’s Places and Geospatial Data products. The work involves processing large-scale geospatial datasets, building reliable data pipelines, and ensuring the accuracy and usability of location-based data for production use. The role will also contribute to improving how geospatial data is extracted, processed, and analyzed using GIS tools, Python, PySpark, SQL, and AWS. What yo…",
+        "created": "2026-12-10T22:22:50Z",
+        "id": "5998119869",
+        "salary_is_predicted": "0",
+        "title": "GIS Analyst - Data Solutions",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        }
+      },
+      {
+        "title": "Senior Analyst, Data Automation",
+        "id": "5989225267",
+        "salary_is_predicted": "0",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "created": "2026-12-04T12:44:36Z",
+        "description": "At Johnson & Johnson, we believe health is everything. Our strength in healthcare innovation empowers us to build a world where complex diseases are prevented, treated, and cured, where treatments are smarter and less invasive, and solutions are personal. Through our expertise in Innovative Medicine and MedTech, we are uniquely positioned to innovate across the full spectrum of healthcare solutions today to deliver the breakthroughs of tomorrow, and profoundly impact health for humanity. Learn …",
+        "latitude": 12.95703,
+        "redirect_url": "https://www.adzuna.in/details/5989225267?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "longitude": 77.59837,
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI1OTg5MjI1MjY3In0.YqgvKQd5TRDcQXETmsmFlFQT7xiOATLwqaNss2qoHtE",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs",
+          "label": "IT Jobs"
+        },
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "J&J Family of Companies"
+        }
+      },
+      {
+        "location": {
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "id": "5989815714",
+        "salary_is_predicted": "0",
+        "title": "Senior Analyst, Data Automation",
+        "created": "2026-12-04T22:34:19Z",
+        "description": "At Johnson & Johnson, we believe health is everything. Our strength in healthcare innovation empowers us to build a world where complex diseases are prevented, treated, and cured, where treatments are smarter and less invasive, and solutions are personal. Through our expertise in Innovative Medicine and MedTech, we are uniquely positioned to innovate across the full spectrum of healthcare solutions today to deliver the breakthroughs of tomorrow, and profoundly impact health for humanity. Learn …",
+        "longitude": 77.59837,
+        "redirect_url": "https://www.adzuna.in/details/5989815714?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "latitude": 12.95703,
+        "contract_time": "full_time",
+        "company": {
+          "display_name": "Johnson & Johnson",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs",
+          "label": "IT Jobs"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4OTgxNTcxNCIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.piO80BXKkAtO2NjTsa97GQsMa1_t6XIXZA2vklDyIbI"
+      },
+      {
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Brillio"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs",
+          "tag": "it-jobs"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI1OTc5ODY3MDEzIn0.K6RpGvsAfX76lqejwdcqkYJ9LCP4KlIKTIhNhIcy62U",
+        "longitude": 77.59837,
+        "redirect_url": "https://www.adzuna.in/details/5979867013?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "latitude": 12.95703,
+        "description": "Lead Data Management analyst Experience on enterprise data warehousing Understands the ecosystem, controls to apply US Banking experience mandatory Data Profiling, Validation, Mapping and can speak to internal stakeholders SQL skills to profile data, performing trend analysis, providing inputs to business based on data Primary Skills Data Profiling, Lineage, source to target mapping, validation SQL US Regulatory reporting EDW Banking domain Specialization Lead Data Management Analyst Job requir…",
+        "created": "2026-11-26T22:25:06Z",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "id": "5979867013",
+        "salary_is_predicted": "0",
+        "title": "Lead Data Management Analyst(UR Regulatory Reporting) - R01571480"
+      },
+      {
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI1OTg5ODA3MzE5In0.KGawRlMbzsKk0G5OPH7PF0fUei_-7FVZD8iBGe531f0",
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Resmed"
+        },
+        "contract_time": "full_time",
+        "latitude": 12.95703,
+        "redirect_url": "https://www.adzuna.in/details/5989807319?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "longitude": 77.59837,
+        "created": "2026-12-04T22:24:50Z",
+        "description": "Why Join Resmed At Resmed, your work helps enable better customer experiences, smarter decision-making, and more effective digital and marketing capabilities across a global organisation. You’ll collaborate with teams spanning Marketing, Data, Product, Analytics, and Technology while contributing to enterprise-scale initiatives that drive innovation, operational excellence, and business performance. If you enjoy solving complex problems, working with data, and helping organisations maximise the…",
+        "title": "Technical Business Analyst – Data & Digital",
+        "salary_is_predicted": "0",
+        "id": "5989807319",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location"
+        }
+      },
+      {
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "Accounting & Finance Jobs",
+          "tag": "accounting-finance-jobs"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI1OTY0NzY5ODQxIn0.L6gYHV0X-06sxnGFtKPP-jwu_yPetuzS93S9SXCio4c",
+        "company": {
+          "display_name": "Revantage",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "contract_time": "full_time",
+        "redirect_url": "https://www.adzuna.in/details/5964769841?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "created": "2026-11-13T22:16:30Z",
+        "description": "TITLE: Analyst, Data Governance and Reporting DEPARTMENT: Finance and Operations In 2025, Blackstone established Brio Real Estate (“Brio”) as a portfolio company focused on real estate credit. Brio is a specialized global commercial real estate asset services platform that manages and supports Blackstone’s Real Estate Debt Strategies business (“BREDS”) across the globe. Today, BREDS has more than $77 billion in investor capital across high yield / opportunistic real estate credit funds, a publi…",
+        "salary_is_predicted": "0",
+        "id": "5964769841",
+        "title": "Analyst, Data Governance & Reporting, Brio India",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        }
+      },
+      {
+        "company": {
+          "display_name": "ADCI - Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "category": {
+          "label": "IT Jobs",
+          "tag": "it-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4NjE2OTc0MyIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.1yh4ic8hjAmkNcvZcgNYN9I2rWG5_ob91fg-IULzpE8",
+        "redirect_url": "https://www.adzuna.in/details/5986169743?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "contract_time": "full_time",
+        "description": "Amazon is an E-commerce and Cloud Computing company with headquarters in Seattle, Washington. Since 1995, Amazon has focused on being “the world’s most customer centric company.” Our customers are worldwide, and include not just consumers, but also our sellers and vendors (selling partners). World-class retail brands and individual sellers increase their sales and reach new customers by leveraging the power of the Amazon e-commerce platform. To meet our selling partners’ needs, our smart, diver…",
+        "created": "2026-12-02T18:08:44Z",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "id": "5986169743",
+        "salary_is_predicted": "0",
+        "title": "Business Analyst, Global Solutions & Risk Compliance (GSRC)"
+      },
+      {
+        "id": "5978634946",
+        "salary_is_predicted": "0",
+        "title": "Data Management Financial Controller-Analyst",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Description You are a strategic thinker passionate about driving solutions in data management, and you have found the right team. Regulatory reporting depends on trusted data, and this team scans, identifies, and remediates data quality issues across trading and banking book transactions and positions that support submissions to regulators and central banks worldwide. You will take pride in daily sign-off of complete and accurate data, balancing tactical adjustments with root-cause remediation …",
+        "created": "2026-11-25T22:20:21Z",
+        "contract_time": "full_time",
+        "redirect_url": "https://www.adzuna.in/details/5978634946?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "category": {
+          "label": "Accounting & Finance Jobs",
+          "tag": "accounting-finance-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk3ODYzNDk0NiIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.u6NK9w-RCQBVioPt0IKUC2SoqpniAheJtPCKOnXrdog",
+        "company": {
+          "display_name": "JPMorganChase",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        }
+      },
+      {
+        "company": {
+          "display_name": "Sigmoid",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk3MDU2Njk1NSIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.XAlrX5ScDpgMavqz3G0c2mQdlGKqHaLI-7YdhBpmnTY",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "redirect_url": "https://www.adzuna.in/details/5970566955?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "created": "2026-11-18T22:36:03Z",
+        "description": "Sigmoid Analytics is a leading Data solutions company backed by Sequoia Capital. We oﬀer best in- end-to-end data value chain spanning across Data Science, Data Engineering and Data Ops. With data and technology at the core of our solutions, we are solving some of the toughest problems out there. Our culture is modelled around expertise and mutual respect with a team first mindset. You’ll work with teams that push the boundaries of what-is-possible and build solutions that energize and inspire.…",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka"
+        },
+        "title": "Senior Manager Analytics",
+        "id": "5970566955",
+        "salary_is_predicted": "0"
+      },
+      {
+        "redirect_url": "https://www.adzuna.in/details/5990725079?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs",
+          "label": "IT Jobs"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5MDcyNTA3OSIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.DFLbPeOQUI1ABf_f8UeEiOC10B2MsHYB_9sg5S8N7O8",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Amazon"
+        },
+        "id": "5990725079",
+        "salary_is_predicted": "0",
+        "title": "Business Analyst, Global Solutions & Risk Compliance (GSRC)",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka"
+        },
+        "created": "2026-12-05T12:41:44Z",
+        "description": "Description Amazon is an E-commerce and Cloud Computing company with headquarters in Seattle, Washington. Since 1995, Amazon has focused on being \"the world's most customer centric company.\" Our customers are worldwide, and include not just consumers, but also our sellers and vendors (selling partners). World-class retail brands and individual sellers increase their sales and reach new customers by leveraging the power of the Amazon e-commerce platform. To meet our selling partners' needs, our …"
+      },
+      {
+        "created": "2026-12-04T22:18:28Z",
+        "description": "It's fun to work in a company where people truly BELIEVE in what they are doing! We're committed to bringing passion and customer focus to the business. Job Description Role Summary We are looking for a highly motivated Data Engineer with 3–4 years of hands-on experience in AWS Databricks to join our data platform team. The role involves working closely with data scientists, analysts, architects, and business stakeholders to design, build, and maintain scalable, high-performance data pipelines …",
+        "title": "AWS Engineer",
+        "salary_is_predicted": "0",
+        "id": "5989798629",
+        "location": {
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4OTc5ODYyOSIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.AIIgFVfbUs3kOjIKNTnvRZidih4qWaMU4tpkydjjuLE",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs",
+          "label": "IT Jobs"
+        },
+        "company": {
+          "display_name": "Fractal",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "contract_time": "full_time",
+        "redirect_url": "https://www.adzuna.in/details/5989798629?utm_medium=api&utm_source=APP_ID_REDACTED"
+      },
+      {
+        "longitude": 77.59837,
+        "redirect_url": "https://www.adzuna.in/details/6001449747?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "latitude": 12.95703,
+        "contract_time": "full_time",
+        "company": {
+          "display_name": "ADTM Adenza Technology de Mexico S de RL de CV",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs",
+          "tag": "it-jobs"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI2MDAxNDQ5NzQ3In0.cPu8FT4ovDk38DHGAgQu1cOdr9VhX5hYTOTnvA2ua4Y",
+        "location": {
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "salary_is_predicted": "0",
+        "id": "6001449747",
+        "title": "Sr. Specialist, Data & AI Forward Deployed Engineer",
+        "description": "Nasdaq Technology is looking for a passionate Senior Software Developer Specialist with a focus on software development, to join the Bangalore technology center in India. If Innovation and effectiveness drive you forward this is the place for you! Nasdaq Technology is looking for a passionate Sr. Specialist, Data & AI Forward Deployed Engineer to join our Bangalore technology center in India. In this hands-on role, you will identify high-value opportunities and build scalable Data & AI solution…",
+        "created": "2026-12-12T22:23:59Z"
+      },
+      {
+        "redirect_url": "https://www.adzuna.in/details/5994548701?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "contract_time": "full_time",
+        "company": {
+          "display_name": "Bridgestone Americas",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NDU0ODcwMSIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.xPt7xN0sx--3s6fx29dWG770slv4eqt8ToZ30e5gQ5M",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs",
+          "tag": "it-jobs"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka"
+        },
+        "title": "Data Engineer - OTC",
+        "salary_is_predicted": "0",
+        "id": "5994548701",
+        "description": "Data Engineer (Databricks) Position Summary We are seeking a Data Engineer with hands-on Databricks experience to help design, build and maintain scalable data pipelines on our lakehouse platform. The ideal candidate combines practical data engineering skills (PySpark, SQL, pipeline orchestration and data quality) with a strong understanding of how data is consumed by analytics and BI teams. This role works closely with business stakeholders, analysts and platform teams to turn business require…",
+        "created": "2026-12-08T18:22:14Z"
+      },
+      {
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI1OTY1ODY4NDE2In0.qd24XOakEf8tioeWxCT2nJ_-7Udy8KOuQtphtYk2PzY",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "customer-services-jobs",
+          "label": "Customer Services Jobs"
+        },
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "ADCI - Karnataka"
+        },
+        "contract_time": "full_time",
+        "redirect_url": "https://www.adzuna.in/details/5965868416?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "created": "2026-11-14T18:04:55Z",
+        "description": "Amazon Marketing Cloud (AMC) is a new secure, privacy-safe, and dedicated cloud-based environment in which advertisers can easily perform analytics across multiple, pseudonymized data sets to generate insights. Inputs can include an advertiser’s own data sets, as well as their Amazon Advertising campaign events, such as impressions, clicks, and conversions. AMC enables advertisers to perform campaign measurement, audience refinement, supply optimization, and more, enabling advertisers to make m…",
+        "title": "Support Engineer III, AMC, Ad-Tech Solutions",
+        "id": "5965868416",
+        "salary_is_predicted": "0",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        }
+      },
+      {
+        "longitude": 77.6778,
+        "redirect_url": "https://www.adzuna.in/details/5966103129?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "contract_type": "permanent",
+        "contract_time": "full_time",
+        "latitude": 12.92025,
+        "company": {
+          "display_name": "Magna International",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk2NjEwMzEyOSIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.xsf46g3Hti_1icfrVYHsvRwAWyb4vGf8Bn1mWTy79tY",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs",
+          "label": "IT Jobs"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Rameshnagar, Bangalore",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore",
+            "Rameshnagar"
+          ]
+        },
+        "title": "Analyst Planview Platform Data & Reporting",
+        "id": "5966103129",
+        "salary_is_predicted": "0",
+        "created": "2026-11-14T22:31:45Z",
+        "description": "Job descriptions may display in multiple languages based on your language selection. What we offer: At Magna, you can expect an engaging and dynamic environment where you can help to develop industry-leading automotive technologies. We invest in our employees, providing them with the support and resources they need to succeed. As a member of our global team, you can expect exciting, varied responsibilities as well as a wide range of development prospects. Because we believe that your career pat…"
+      },
+      {
+        "redirect_url": "https://www.adzuna.in/details/5966623095?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "company": {
+          "display_name": "Amazon",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "category": {
+          "label": "Customer Services Jobs",
+          "tag": "customer-services-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk2NjYyMzA5NSIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.Rei2-c7UR8rqncZhAjn3SsV0wpbupHnK63rsbjDOqG8",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "salary_is_predicted": "0",
+        "id": "5966623095",
+        "title": "Support Engineer III, AMC, Ad-Tech Solutions",
+        "description": "Description Amazon Marketing Cloud (AMC) is a new secure, privacy-safe, and dedicated cloud-based environment in which advertisers can easily perform analytics across multiple, pseudonymized data sets to generate insights. Inputs can include an advertiser's own data sets, as well as their Amazon Advertising campaign events, such as impressions, clicks, and conversions. AMC enables advertisers to perform campaign measurement, audience refinement, supply optimization, and more, enabling advertise…",
+        "created": "2026-11-15T12:32:52Z"
+      },
+      {
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI1OTcwNTY1NTA3In0.7qnB8YESlZpvACZWGt6pumbqicS5m4R3yTI9DzBR2GE",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs",
+          "tag": "it-jobs"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "company": {
+          "display_name": "Sigmoid",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "redirect_url": "https://www.adzuna.in/details/5970565507?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "created": "2026-11-18T22:35:13Z",
+        "description": "Manager Analytics – Power BI About Sigmoid Sigmoid Analytics is a leading Data solutions company backed by Sequoia Capital. We oﬀer best in- end-to-end data value chain spanning across Data Science, Data Engineering and Data Ops. With data and technology at the core of our solutions, we are solving some of the toughest problems out there. Our culture is modelled around expertise and mutual respect with a team first mindset. You’ll work with teams that push the boundaries of what-is-possible and…",
+        "title": "Manager Analytics",
+        "id": "5970565507",
+        "salary_is_predicted": "0",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location"
+        }
+      },
+      {
+        "created": "2026-11-18T18:05:28Z",
+        "description": "Amazon is an E-commerce and Cloud Computing company with headquarters in Seattle, Washington. Since 1995, Amazon has focused on being “the world’s most customer centric company.” Our customers are worldwide, and include not just consumers, but also our sellers and vendors (selling partners). World-class retail brands and individual sellers increase their sales and reach new customers by leveraging the power of the Amazon e-commerce platform. To meet our selling partners’ needs, our smart, diver…",
+        "title": "Support Engineer, Global Solutions & Risk Compliance (GSRC)",
+        "salary_is_predicted": "0",
+        "id": "5970266385",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk3MDI2NjM4NSIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.n-T55C6qmH2CCMUH28IFR3p-GWNeMP6efqtEPyN7GAk",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs",
+          "tag": "it-jobs"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "company": {
+          "display_name": "ADCI - Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "contract_time": "full_time",
+        "redirect_url": "https://www.adzuna.in/details/5970266385?utm_medium=api&utm_source=APP_ID_REDACTED"
+      },
+      {
+        "redirect_url": "https://www.adzuna.in/details/5999632139?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "contract_time": "full_time",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "ASSPL - Karnataka"
+        },
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI1OTk5NjMyMTM5In0.Sqg_xAqaM77cmIchrao9kcPlID3MHprFXeufjQr2rKk",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka"
+        },
+        "salary_is_predicted": "0",
+        "id": "5999632139",
+        "title": "Sr PMT - AI Tools, International Seller Services",
+        "created": "2026-12-11T18:13:09Z",
+        "description": "The International Seller Services (ISS) organization is seeking an entrepreneurial Product Manager to define and drive the next frontier of productivity through GenAI-powered tools and agentic systems. Every day, thousands of Amazonians across International Seller Services (ISS) use internal tools to manage selection, programs, and marketing operations for millions of sellers worldwide. The ISS Productivity Tools team is building the next generation of GenAI- and Agentic-powered systems that wi…"
+      },
+      {
+        "latitude": 12.95703,
+        "redirect_url": "https://www.adzuna.in/details/5970565443?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "longitude": 77.59837,
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI1OTcwNTY1NDQzIn0.6U6j0OhdVNdFtPm_IO3_55dB1lv-L-tAXlJlkS7iGY8",
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "company": {
+          "display_name": "Bristlecone",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "title": "Software Developer with ETL and AWS",
+        "id": "5970565443",
+        "salary_is_predicted": "0",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "description": "Description This position requires a hands-on developer who can build new ETL solutions if necessary, thoroughly understand all existing on-premises ETL jobs, and serve as an expert to guide the team. Key responsibilities include job execution, data validation, ensuring data quality, and adherence to data compliance and business rules. The role also encompasses understanding AWS infrastructure-as-code orchestrating and validating jobs, and providing comprehensive production support. Candidates …",
+        "created": "2026-11-18T22:35:11Z"
+      },
+      {
+        "longitude": 77.59837,
+        "redirect_url": "https://www.adzuna.in/details/5974351528?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "contract_time": "full_time",
+        "latitude": 12.95703,
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Wesco"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk3NDM1MTUyOCIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.oAK9uHJS0MaLEr96ngPkf3NK-Puf90M79V_X7U7bbJQ",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "label": "IT Jobs",
+          "tag": "it-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka"
+        },
+        "title": "Manager - Reporting and Analytics",
+        "salary_is_predicted": "0",
+        "id": "5974351528",
+        "created": "2026-11-21T22:34:30Z",
+        "description": "Description As the Manager – Reporting and Analytics, you will lead a team of developers and analysts to deliver consistent, accurate and actionable dashboards and reporting. Working closely with sales operations, sales leaders, report developers and UI designers, you will translate business requirements into reporting solutions that combine timely delivery with a clear, intuitive user experience. You will drive alignment on KPI definitions, standardise reporting and provide data-driven insight…"
+      },
+      {
+        "salary_is_predicted": "0",
+        "id": "5969230468",
+        "title": "Senior Data Engineering",
+        "location": {
+          "display_name": "Kenchanahalli, Bangalore",
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore",
+            "Kenchanahalli"
+          ]
+        },
+        "description": "We are seeking a highly skilled Data Engineer with a passion for industrial data and analytics. This role focuses on developing robust data pipelines and analytics solutions for time-series data generated from heating, refrigeration, and process equipment. You will play a key role in transforming raw industrial data into actionable insights, supporting digital product development and operational excellence. Responsibilities / Tasks We are looking for an experienced Data Engineer to design, buil…",
+        "created": "2026-11-17T22:12:57Z",
+        "latitude": 12.94715,
+        "contract_time": "full_time",
+        "redirect_url": "https://www.adzuna.in/details/5969230468?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "longitude": 77.57888,
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "label": "IT Jobs",
+          "tag": "it-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk2OTIzMDQ2OCIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.fLV4fVW05Q8fYyiV1OXVxx-WOlRY8Eg46_WL29P0W3I",
+        "company": {
+          "display_name": "GEA",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        }
+      },
+      {
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "title": "Senior Software Engineer",
+        "id": "5994267912",
+        "salary_is_predicted": "0",
+        "description": "Senior Software Engineer Voice About Ferguson: Since 1953, Ferguson has been a source of quality supplies for a variety of industries. Together We Build Better infrastructure, better homes and better businesses. We exist to make our customers complex projects simple, successful, and sustainable. We proactively solve problems, adapt and grow to continuously serve our customers, communities and each other. Ferguson is proud to provide best-in-class products, service and capabilities across the fo…",
+        "created": "2026-12-08T12:40:00Z",
+        "redirect_url": "https://www.adzuna.in/details/5994267912?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Ferguson"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NDI2NzkxMiIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.vZ1CvZc-IvW5kyj9wfZpBNIrpCukp9Th1L7ofyeesKc",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs",
+          "label": "IT Jobs"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job"
+      },
+      {
+        "id": "5983007075",
+        "salary_is_predicted": "0",
+        "title": "System Integration Analyst (7 years Azure Logic Apps/ Oracle EBS/Fusion)",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "description": "Overview Be a trusted Data Integration Analyst in our global ERP implementation team Are you ready to play a key role in expanding OneERP by delivering reliable, well-governed integrations across a global ERP ecosystem Join our IT Services organisation, where structured delivery, strong collaboration, and technical excellence enable successful ERP deployments and smooth transitions into steady-state operations. In this role, you will be recognised as a hands-on Data Integration Analyst within t…",
+        "created": "2026-11-30T09:42:23Z",
+        "redirect_url": "https://www.adzuna.in/details/5983007075?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs",
+          "tag": "it-jobs"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4MzAwNzA3NSIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.5ngddnwBhDdJzLEIYz6X568G6amybiYso4Bo33ixzew",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "atkinsrealis"
+        }
+      },
+      {
+        "category": {
+          "label": "IT Jobs",
+          "tag": "it-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk3NDc5NzQ0MCIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.Fg7FOeWzasCCvbXIR0ou1I5gVmaVcpTn3SfQTAYDVP8",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Amazon"
+        },
+        "redirect_url": "https://www.adzuna.in/details/5974797440?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "created": "2026-11-22T12:35:40Z",
+        "description": "Description The Amazon Delivery and Shopping Experience Product Team is looking for a talented Sr. Business Intelligence Engineer who develop solutions to optimize customer experience by disproportionately improving discoverability and speed. As part of Amazon's DEX product team, we have the opportunity to be at the forefront of DEX product thought leadership - working on some of the most difficult Customer Experience problems while partnering with research scientists, software developers, and …",
+        "salary_is_predicted": "0",
+        "id": "5974797440",
+        "title": "Sr. Business Intel Engineer, Customer Shopping and Delivery Experience",
+        "location": {
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        }
+      },
+      {
+        "created": "2026-12-03T22:07:13Z",
+        "description": "Job Title: Business Analyst Location: Onsite – Bengaluru, Karnataka Employment Type: Full-Time Experience: 3–5 years in business analytics, strategy/ops analytics, product analytics or consulting About Us 21K School is an India-born, globally oriented online school delivering personalised and technology-enabled education to 7,500 students across 70 countries. We believe quality education should not be constrained by geography. Our model brings together academic excellence, innovative technology…",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "title": "Business Analyst",
+        "id": "5988259882",
+        "salary_is_predicted": "0",
+        "company": {
+          "display_name": "India’s first online school",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI1OTg4MjU5ODgyIn0._-miQ9z3mwjRjwJjQSRq-iaHyA4kHY2GlVuEH-6Tn44",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs",
+          "label": "IT Jobs"
+        },
+        "redirect_url": "https://www.adzuna.in/details/5988259882?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "contract_time": "full_time"
+      },
+      {
+        "contract_time": "full_time",
+        "redirect_url": "https://www.adzuna.in/details/5996267859?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "label": "IT Jobs",
+          "tag": "it-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI1OTk2MjY3ODU5In0.OfkcA5DTSqn-iEwYjx6LNUDF4jaC58yqtWg_sr_bA8c",
+        "company": {
+          "display_name": "Natwest Group",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "id": "5996267859",
+        "salary_is_predicted": "0",
+        "title": "Data Engineer - Retail Data Factory, AVP",
+        "location": {
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "description": "Join us as a Data Engineer We’re looking for someone to build effortless, digital first customer experiences to help simplify our organisation and keep our data safe and secure Day-to-day, you’ll develop innovative, data-driven solutions through data pipelines, modelling and ETL design while inspiring to be commercially successful through insights If you’re ready for a new challenge, and want to bring a competitive edge to your career profile by delivering streaming data ingestions, this could …",
+        "created": "2026-12-09T22:27:42Z"
+      },
+      {
+        "latitude": 12.95703,
+        "contract_time": "full_time",
+        "longitude": 77.59837,
+        "redirect_url": "https://www.adzuna.in/details/5989802897?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs",
+          "label": "IT Jobs"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI1OTg5ODAyODk3In0.KLZogVdqINMN2vIaAy8Acv62BMEkr61HHi25WzL1mLE",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "BSR & Co"
+        },
+        "id": "5989802897",
+        "salary_is_predicted": "0",
+        "title": "Data & Analytics Engineer - AM",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "created": "2026-12-04T22:21:05Z",
+        "description": "Description Job Description: IDMC CDI & CDQ Consultant (6 Years Experience) Design, develop, and deploy data integration and data quality solutions using Informatica IDMC Cloud Data Integration (CDI) and Cloud Data Quality (CDQ) Build and optimize mappings, taskflows, synchronization tasks, and data quality rules for real-time and batch data pipelines Develop and implement data profiling, cleansing, standardization, deduplication, and validation processes using CDQ capabilities Configure and ma…"
+      },
+      {
+        "location": {
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "title": "Sr PMT - AI Tools, International Seller Services",
+        "salary_is_predicted": "0",
+        "id": "6002218516",
+        "description": "Description The International Seller Services (ISS) organization is seeking an entrepreneurial Product Manager to define and drive the next frontier of productivity through GenAI-powered tools and agentic systems. Every day, thousands of Amazonians across International Seller Services (ISS) use internal tools to manage selection, programs, and marketing operations for millions of sellers worldwide. The ISS Productivity Tools team is building the next generation of GenAI- and Agentic-powered sys…",
+        "created": "2026-12-13T12:44:56Z",
+        "redirect_url": "https://www.adzuna.in/details/6002218516?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "company": {
+          "display_name": "Amazon",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI2MDAyMjE4NTE2In0.MZKfBhirMEBK-YE6oej32vMCnK5bqcK74qPuNrBb7KM",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        }
+      },
+      {
+        "company": {
+          "display_name": "Amazon",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs",
+          "label": "IT Jobs"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI1OTcxMjI3MzkzIn0.gIc7qHXVxAx_UHKPJTeXexH-4i8ai_2OMDBr8BdoT0s",
+        "redirect_url": "https://www.adzuna.in/details/5971227393?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "created": "2026-11-19T12:38:12Z",
+        "description": "Description Amazon is an E-commerce and Cloud Computing company with headquarters in Seattle, Washington. Since 1995, Amazon has focused on being \"the world's most customer centric company.\" Our customers are worldwide, and include not just consumers, but also our sellers and vendors (selling partners). World-class retail brands and individual sellers increase their sales and reach new customers by leveraging the power of the Amazon e-commerce platform. To meet our selling partners' needs, our …",
+        "location": {
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "id": "5971227393",
+        "salary_is_predicted": "0",
+        "title": "Support Engineer, Global Solutions & Risk Compliance (GSRC)"
+      },
+      {
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka"
+        },
+        "title": "Product Owner - R01574147",
+        "salary_is_predicted": "0",
+        "id": "5978645684",
+        "created": "2026-11-25T22:33:15Z",
+        "description": "Product Owner Primary Skills CSPO Specialization Product Management: Software Development Manager Job requirements Experience Range: With at least 5 years of experience in product management, including substantial experience in data product ownership within banking or financial services environments Key Responsibilities: 1. Drive the vision, strategy, and roadmap for enterprise data products, ensuring alignment with organizational data modernization priorities and business objectives 2. Identif…",
+        "redirect_url": "https://www.adzuna.in/details/5978645684?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "longitude": 77.59837,
+        "latitude": 12.95703,
+        "company": {
+          "display_name": "Brillio",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI1OTc4NjQ1Njg0In0.eWd068JNs4ksOyLnV_-mR3ewiMC29V_2WCYprQ3D3h0",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "label": "IT Jobs",
+          "tag": "it-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        }
+      },
+      {
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NjQ3NDkzMiIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.olfoEmw11pNJUUpA4BTzRZ6U1Un8_TxEKSG7Svlzq-g",
+        "company": {
+          "display_name": "Kadel Labs",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "latitude": 12.9706,
+        "longitude": 77.60024,
+        "created": "2026-12-10T02:56:00Z",
+        "description": "About Kadel Labs: Kadel Labs is a leading IT services company delivering top-quality technology solutions since 2017, focused on enhancing business operations and productivity through tailored, scalable, and future-ready solutions. With deep domain expertise and a commitment to innovation, we help businesses stay ahead of technological trends. As a CMMI Level 3 and ISO 27001:2022 certified company, we ensure best-in-class process maturity and information security, enabling organizations to achi…",
+        "location": {
+          "display_name": "Richmond Town, Bangalore",
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore",
+            "Richmond Town"
+          ]
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "label": "IT Jobs",
+          "tag": "it-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "salary_max": 1800000,
+        "salary_min": 1600000,
+        "contract_type": "permanent",
+        "redirect_url": "https://www.adzuna.in/details/5996474932?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "title": "Data Modeller",
+        "salary_is_predicted": "0",
+        "id": "5996474932"
+      },
+      {
+        "description": "Job Description Overview The Product Owner II, Business Intelligence partners with business stakeholders and subject matter experts to identify business needs, evaluate opportunities, and validate data and product solutions. This role independently leads defined discovery and onboarding activities, analyzes stakeholder feedback and product insights, and translates findings into clear requirements, recommendations, and measures of success. Working in collaboration with Product Managers, Product …",
+        "created": "2026-11-18T06:48:50Z",
+        "title": "Product Owner II (EMEA Shift)- Technology Solutions - SIO, Bengaluru",
+        "id": "5969569058",
+        "salary_is_predicted": "0",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI1OTY5NTY5MDU4In0.bVN6VFB0y5kQ5yFCL1poM-gKhC8kX9Eqd8pzt-_263s",
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs",
+          "label": "IT Jobs"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "company": {
+          "display_name": "Allegis Global Solutions",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "redirect_url": "https://www.adzuna.in/details/5969569058?utm_medium=api&utm_source=APP_ID_REDACTED"
+      },
+      {
+        "description": "Job Description Overview The Product Owner II, Business Intelligence partners with business stakeholders and subject matter experts to identify business needs, evaluate opportunities, and validate data and product solutions. This role independently leads defined discovery and onboarding activities, analyzes stakeholder feedback and product insights, and translates findings into clear requirements, recommendations, and measures of success. Working in collaboration with Product Managers, Product …",
+        "created": "2026-12-01T01:08:45Z",
+        "title": "Product Owner II",
+        "salary_is_predicted": "0",
+        "id": "5983568755",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4MzU2ODc1NSIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.05k5teogyERW2ZNq3am6tJnAsyJrAP7OY2jLzkIOFCU",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Allegis Global Solutions"
+        },
+        "redirect_url": "https://www.adzuna.in/details/5983568755?utm_medium=api&utm_source=APP_ID_REDACTED"
+      },
+      {
+        "company": {
+          "display_name": "ThermoFisher Scientific",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "tag": "it-jobs",
+          "label": "IT Jobs"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI1OTg5MjI1NTIzIn0.DDEIanW2brLR34FdwCY0EELTXhoiluKzmAn2D3ckiFc",
+        "longitude": 77.59837,
+        "redirect_url": "https://www.adzuna.in/details/5989225523?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "latitude": 12.95703,
+        "created": "2026-12-04T12:44:58Z",
+        "description": "Work Schedule Standard (Mon-Fri) Environmental Conditions Office Job Description About the Role We are seeking an experienced Business Analyst to support and drive the regional Finance database/ data platform development, management, and related BI solutions. This role will act as a key bridge between Finance, Business Intelligence, Data Engineering, and Technology teams. The ideal candidate will bring a strong Finance background combined with hands-on functional experience in enterprise data p…",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "salary_is_predicted": "0",
+        "id": "5989225523",
+        "title": "Business Analyst III"
+      },
+      {
+        "created": "2026-11-25T22:09:11Z",
+        "description": "Senior Data Scientist Primary Skills Problem Formulation (Business problem to Data Science Problem), OKR Validation against statistical measures, Data Wrangling, Data Storytelling & Insight Generation, Problem Solving, Excel VBA, Data Curiosity, Technical Decision Making (How many iterations to go for vs when to stop iterating), Communication & Articulation: Vocal & Written, Business Acumen (Consume new domains quickly to learn through data), Design Thinking, Data Literacy Specialization Data S…",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "title": "Senior Data Scientist - R01573169",
+        "id": "5978623909",
+        "salary_is_predicted": "0",
+        "company": {
+          "display_name": "Brillio",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI1OTc4NjIzOTA5In0.xZgZy3-LW7lBFjj7vUEUSO0Ka1A-PgmAnFS71pxRUks",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "longitude": 77.59837,
+        "redirect_url": "https://www.adzuna.in/details/5978623909?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "latitude": 12.95703
+      },
+      {
+        "created": "2026-11-18T12:35:45Z",
+        "description": "Description Amazon has spent years building one of the world's most efficient and optimized supply chains. The Amazon Supply Chain Services (ASCS) will build on that foundation and continue to innovate end-to-end supply chain capabilities. As a Support Engineer, you will work with our GTM, Operations, Tech and Product Teams to independently resolve customer issues and blockers by providing knowledgeable and responsive technical support. Key job responsibilities Our customers are large enterpris…",
+        "location": {
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "id": "5969966580",
+        "salary_is_predicted": "0",
+        "title": "Support Engineer, Merchant Support, Amazon Supply Chain Services",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Amazon"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk2OTk2NjU4MCIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.AO2kmjwkrJkGE9k2HrU4XSloyWRyeFhgQsNdafqfhXY",
+        "redirect_url": "https://www.adzuna.in/details/5969966580?utm_medium=api&utm_source=APP_ID_REDACTED"
+      },
+      {
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI1OTkwNzI1MjczIn0.FiHDzFKAIqoVNYsOo95kWcVCVgJCkZBgcqzFKyBE4jM",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "company": {
+          "display_name": "Amazon",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "redirect_url": "https://www.adzuna.in/details/5990725273?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "description": "Description Amazon's Account Integrity Team (AIT) within Buyer Risk Prevention (BRP) protects hundreds of millions of customers by identifying and stopping fraudulent activity before it causes harm. The Risk Mining function is where human ingenuity meets machine learning - our team detects emerging modus operandi (MOs) that automated systems alone can't catch, and feeds those signals back into scalable upstream defenses. Nowhere is that fight sharper than in Anti-Automation, where we go head-to…",
+        "created": "2026-12-05T12:41:46Z",
+        "title": "Risk Analyst II, Account Integrity",
+        "id": "5990725273",
+        "salary_is_predicted": "0",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka"
+        }
+      },
+      {
+        "created": "2026-11-27T18:17:46Z",
+        "description": "Job Description: Hello, our name is Customertimes, but you can call us CT. We are a global digital engineering, product development, and technology consulting company. Headquartered in New York, we have a team of 1000 experts working across 65 countries. About this job: We are seeking a QA Engineer with a strong foundation in functional testing and growing automation capabilities to join our analytics product team. You will own end-to-end quality for an NLP-enabled analytics platform — validati…",
+        "id": "5980688134",
+        "salary_is_predicted": "0",
+        "title": "JR-214790 QA Automation Engineer Middle",
+        "location": {
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "category": {
+          "label": "IT Jobs",
+          "tag": "it-jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk4MDY4ODEzNCIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.RBZgfyY84TNWprVIyuk5zlT3GX5sqG37GrRQisHiOa4",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Customertimes"
+        },
+        "contract_time": "full_time",
+        "redirect_url": "https://www.adzuna.in/details/5980688134?utm_medium=api&utm_source=APP_ID_REDACTED"
+      },
+      {
+        "id": "5999938052",
+        "salary_is_predicted": "0",
+        "title": "Senior Finance Operations Specialist",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Description Titel: Senior Finance Operation Specialist Location: Bangalore Shift timing: 12:30PM – 9:30PM IST Experience: 9 – 12 Years Introduction to the job: CSC is looking for a Senior Data Analyst who is driven by innovation with a desire to make a difference. We’re seeking clever, dedicated developers who enjoy what they do, like working with teams, and searching for new ideas, someone who can appropriately apply technology to solve problems and provide services to our clients. The primary…",
+        "created": "2026-12-11T22:29:12Z",
+        "latitude": 12.95703,
+        "contract_time": "full_time",
+        "longitude": 77.59837,
+        "redirect_url": "https://www.adzuna.in/details/5999938052?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5OTkzODA1MiIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.mosDVrtYEkUPSmsp-O0Frgi7Wuoe4V-y2CO0ttvBgEY",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "CSC"
+        }
+      },
+      {
+        "created": "2026-11-21T12:34:40Z",
+        "description": "As the Manager - Reporting and Analytics, you will lead a team of developers and analysts to deliver consistent, accurate and actionable dashboards and reporting. Working closely with sales operations, sales leaders, report developers and UI designers, you will translate business requirements into reporting solutions that combine timely delivery with a clear, intuitive user experience. You will drive alignment on KPI definitions, standardise reporting and provide data-driven insights that suppo…",
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location"
+        },
+        "title": "Manager - Reporting and Analytics",
+        "id": "5973688205",
+        "salary_is_predicted": "0",
+        "company": {
+          "display_name": "WESCO",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI1OTczNjg4MjA1In0.9dz4rbc4EdiSVAv9rHRVSMkoU1lEu1teYcvr1xLGNro",
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "redirect_url": "https://www.adzuna.in/details/5973688205?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "longitude": 77.59837,
+        "latitude": 12.95703
+      },
+      {
+        "location": {
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka"
+        },
+        "salary_is_predicted": "0",
+        "id": "5997131709",
+        "title": "Sr. Designer",
+        "created": "2026-12-10T12:44:29Z",
+        "description": "Job Summary This Sr Designer role focuses on building robust data solutions using Microsoft Sql Server DQS Python Azure Data Factory and Azure Databricks to support complex analytics and reporting needs. The position collaborates closely with cross functional teams in a hybrid work model ensuring secure scalable and efficient data pipelines that drive informed decisions and deliver measurable value for the organization and its clients. Responsibilities  Design end to end data integration soluti…",
+        "longitude": 77.59837,
+        "redirect_url": "https://www.adzuna.in/details/5997131709?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "latitude": 12.95703,
+        "company": {
+          "display_name": "Cognizant",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NzEzMTcwOSIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.P52DJtsY9ffqUlAVRYKS-PPIs58txe0AFQmg5jx_Kr0"
+      },
+      {
+        "id": "5996916470",
+        "salary_is_predicted": "0",
+        "title": "Azure, databricks, Pyspark, Python",
+        "location": {
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "created": "2026-12-10T09:53:14Z",
+        "description": "Job Description: We are looking for an experienced Azure Databricks PySpark Python Developer with 6 11 years of experience in designing developing and optimizing large scale data engineering solutions The ideal candidate should have strong expertise in Azure cloud services Databricks PySpark and Python with hands on experience building scalable ETL ELT pipelines and modern data platforms Key Responsibilities: Design develop and maintain scalable data pipelines using Azure Databricks and PySpark…",
+        "redirect_url": "https://www.adzuna.in/details/5996916470?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5NjkxNjQ3MCIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.H1mtmd4tZVEb3Y3buRiGQpGt28YkkepN3UrDBFzQSm0",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "Infosys Limited"
+        }
+      },
+      {
+        "description": "Job Summary The Business Data Analyst will support Master Data Management (MDM) for the Product domain, ensuring accurate, complete, and timely product data across enterprise systems such as ERP Cloud. The role will focus on operational excellence, Product Portfolio View (PPV) enablement, supporting enterprise reporting, Hyperscaler product mapping, Product Lifecycle Management (PLM), and continuous process improvement, while contributing to enterprise projects and transformation initiatives. J…",
+        "created": "2026-12-05T12:43:59Z",
+        "location": {
+          "display_name": "Bangalore, Karnataka",
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "title": "Business Analyst",
+        "salary_is_predicted": "0",
+        "id": "5990727962",
+        "company": {
+          "__CLASS__": "Adzuna::API::Response::Company",
+          "display_name": "NetApp"
+        },
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJzIjoieUlZX0V4VDM4UkdQaXZ4d3RhaTFWQSIsImkiOiI1OTkwNzI3OTYyIn0.IpMmU7R2RaYZcRwsLutIlf4vfBXQ-qF9w3ObjtRHNQ0",
+        "category": {
+          "tag": "it-jobs",
+          "label": "IT Jobs",
+          "__CLASS__": "Adzuna::API::Response::Category"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "redirect_url": "https://www.adzuna.in/details/5990727962?utm_medium=api&utm_source=APP_ID_REDACTED"
+      },
+      {
+        "redirect_url": "https://www.adzuna.in/details/5999963941?utm_medium=api&utm_source=APP_ID_REDACTED",
+        "longitude": 77.59837,
+        "latitude": 12.95703,
+        "company": {
+          "display_name": "Novo Nordisk",
+          "__CLASS__": "Adzuna::API::Response::Company"
+        },
+        "category": {
+          "__CLASS__": "Adzuna::API::Response::Category",
+          "label": "IT Jobs",
+          "tag": "it-jobs"
+        },
+        "__CLASS__": "Adzuna::API::Response::Job",
+        "adref": "eyJhbGciOiJIUzI1NiJ9.eyJpIjoiNTk5OTk2Mzk0MSIsInMiOiJ5SVlfRXhUMzhSR1Bpdnh3dGFpMVZBIn0.N6s0RPaLaRfClmkgV0nJvt9R-ThXpfZqRM0iphy4h8g",
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "display_name": "Bangalore, Karnataka",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ]
+        },
+        "salary_is_predicted": "0",
+        "id": "5999963941",
+        "title": "Data Governance Lead - Workforce Intelligence (HR)",
+        "description": "Company: Novo Global Business Services (GBS) Your impact begins here As Data Governance Lead in Workforce Intelligence, you will build the trusted data foundation that people decisions at Novo rely on. You will turn data from HR, recruiting and learning systems into reliable, well-defined data products that analysts, data scientists and AI teams can use with confidence. By setting clear metrics, quality standards and safe access to sensitive employee information, you help colleagues act on the …",
+        "created": "2026-12-11T22:48:59Z"
+      }
+    ],
+    "mean": 1416363.64,
+    "count": 198,
+    "__CLASS__": "Adzuna::API::Response::JobSearchResults"
+  }
+}

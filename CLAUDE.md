@@ -15,4 +15,5 @@ Read `DESIGN.md` fully before doing anything. It is the single source of truth f
 ## Commands
 - Install: `pip install -e ".[dev]"` (inside `.venv`)
 - Run: `python run.py`
-- Test: `pytest`
+- Test: `pytest` (network is blocked in tests; fixtures and mocks only)
+- Adzuna fixtures: `python scripts/fetch_fixtures.py` (skips fixtures that exist; live calls only for missing ones)

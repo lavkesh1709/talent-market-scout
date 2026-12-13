@@ -1,0 +1,15 @@
+{
+  "request": {
+    "country": "gb",
+    "page": 1,
+    "what": "qzxvbnm underwater basket weaver",
+    "where": "London",
+    "results_per_page": 50
+  },
+  "status": 200,
+  "body": {
+    "count": 0,
+    "results": [],
+    "__CLASS__": "Adzuna::API::Response::JobSearchResults"
+  }
+}

@@ -47,12 +47,14 @@ LONG_OPEN_DAYS = 30        # outlook signal: postings older than this
 RECENT_DAYS = 14           # demand stat: share posted in the last 14 days
 
 # --- Adzuna HTTP (section 6.2) ---
+ADZUNA_BASE_URL = "https://api.adzuna.com/v1/api/jobs"
+ADZUNA_RESULTS_PER_PAGE = 50  # largest page the API serves (verified in M1, see docs/adzuna_notes.md)
 ADZUNA_MAX_ATTEMPTS = 3
 ADZUNA_TIMEOUT_SECONDS = 15.0
 # The key may have a tiny quota (section 6.3), so raw responses are cached on disk.
 ADZUNA_CACHE_DIR = ".cache/adzuna"
 DEFAULT_MAX_ADZUNA_CALLS_PER_RUN = 12
-# Provisional list from Adzuna's public docs; verified against the real API in M1.
+# Verified in M1: the exact list Adzuna returns in its UNSUPPORTED_COUNTRY error (fixtures/error_bad_country.json).
 SUPPORTED_COUNTRIES = frozenset({
     "at", "au", "be", "br", "ca", "ch", "de", "es", "fr", "gb",
     "in", "it", "mx", "nl", "nz", "pl", "sg", "us", "za",
