@@ -1,0 +1,45 @@
+# Talent Market Scout Agent: write-up
+
+## Architecture
+
+The agent is one LangGraph `StateGraph` with 15 nodes and four routing decisions. Each decision is a conditional edge backed by a pure, unit-tested function:
+
+1. Is the request clear?
+2. Does the model want more tool calls?
+3. Are there enough relevant postings?
+4. Did the brief pass validation?
+
+The state is a `TypedDict` with a comment on every field. Lists that grow over the run (postings, broadening steps, questions, errors) use an append reducer; everything else belongs to the one node that writes it.
+
+The main design choice is a split between the LLM and code:
+- **The LLM** understands language. It parses the request, proposes title variants, chooses its own Adzuna searches through a bound `@tool`, judges which titles are relevant, extracts skills in batches of 25, and writes the brief's sentences.
+- **Code** produces every number: dedupe, salary normalisation (to annual, midpoint of ranges, outliers dropped, Adzuna's predicted salaries excluded), percentiles, skill counts once per posting with aliases merged, confidence levels and the salary band.
+
+The brief is assembled by code from the LLM's draft plus the computed figures. A validator then checks every number in the text against the data the LLM was given and rejects any number that isn't there. A rejected draft is rewritten with the errors, at most three times. So every figure in a brief traces back to the postings, and each insight carries up to three example posting ids.
+
+## Human-in-the-loop
+
+The run can pause in two places, each in a tiny node that calls `interrupt()` and nothing else:
+
+- **`ask_user`**, after intake, when the role or location is ambiguous. It asks 1 to 3 questions, then the graph returns to intake, which rereads the request together with all answers so far. After two rounds, code forces a decision: defaults are applied and recorded as assumptions.
+- **`approve_plan`**, before any API call, where the user approves or edits the titles, location and date window. Code applies the edits exactly as typed.
+
+Resuming uses `Command(resume=...)` on the same `thread_id` with a `MemorySaver` checkpointer. The questions, answers and plan approval all appear in the brief's run notes.
+
+## Failure modes (honest)
+
+- **Skills are under-counted.** Adzuna returns only 500 characters of each description, mostly company boilerplate: SQL appeared in the snippets of only 6 of 62 Bangalore data analyst postings. Skill shares are lower bounds and never get High confidence.
+- **Salary coverage is thin.** About 5 to 10% of Indian postings state pay, and most US salaries are Adzuna estimates, which I exclude. Many salary insights are therefore Low confidence.
+- **The hiring outlook is inferred from demand only.** Job postings say nothing about candidate supply, so "Favourable / Competitive / Hard to fill" is a reasoned guess from volume, recency, employer concentration and pay disclosure.
+- **Runs are not repeatable.** Title variants and relevance verdicts come from the LLM, so the same request can return somewhat different postings (93 vs 119 relevant for Software Engineer, Austin).
+- **Relevance can be wrong at the margins.** Code always keeps titles that are plainly the role, but grey-zone titles such as "BI Analyst" for "Data Analyst" are the LLM's call.
+- **The model does not always follow instructions.** In testing it answered "idk" for an unsupported country by quietly searching London, and it echoed numbers from JSON key names. Both were caught by an 11-case live run matrix and fixed with code rules rather than more prompt text.
+- **A paused run lives in memory.** If the process exits during a pause, the run is lost.
+
+## What's next
+
+- **Fuller data:** fetch full descriptions or a second job source to fix skill counting.
+- **Parallel analysis:** run the skill batches in parallel with the `Send` API.
+- **Persistence:** a persistent checkpointer (SQLite) so pauses survive a restart, and a `Store` for user preferences such as currency.
+- **Deployment:** a small web UI that handles both pauses.
+- **Better outlook:** calibrate the outlook thresholds against real time-to-fill data.

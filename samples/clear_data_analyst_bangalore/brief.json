@@ -1,0 +1,276 @@
+{
+  "status": "ok",
+  "role": "Data Analyst",
+  "location": "Bangalore",
+  "summary": "We found 49 relevant job postings for Data Analyst in Bangalore. Pay is rarely disclosed in these postings, but the disclosed median is 1,450,000 INR a year. The main takeaway is that SQL is the top required skill in this market.",
+  "insights": [
+    {
+      "statement": "There are 49 relevant job postings available in this market.",
+      "metric_ref": "volume",
+      "confidence": "Medium",
+      "n_postings": 49,
+      "evidence_ids": [
+        "5983734064",
+        "5969568911",
+        "5989783492"
+      ]
+    },
+    {
+      "statement": "Pay is rarely disclosed in these postings, with only 5 salaries available.",
+      "metric_ref": "salary",
+      "confidence": "Low",
+      "n_postings": 5,
+      "evidence_ids": [
+        "5987233012",
+        "5997996462",
+        "5964494066"
+      ]
+    },
+    {
+      "statement": "SQL appears in 8% of the postings, making it the top skill.",
+      "metric_ref": "skills",
+      "confidence": "Medium",
+      "n_postings": 49,
+      "evidence_ids": [
+        "5983734064",
+        "6000805227",
+        "5996767200"
+      ]
+    },
+    {
+      "statement": "The top 5 employers hold a share of 20% of the postings.",
+      "metric_ref": "employers",
+      "confidence": "Medium",
+      "n_postings": 49,
+      "evidence_ids": [
+        "5969568911",
+        "5988869393",
+        "5988869388"
+      ]
+    },
+    {
+      "statement": "69% of the postings were posted in the last 14 days.",
+      "metric_ref": "recency",
+      "confidence": "Medium",
+      "n_postings": 49,
+      "evidence_ids": [
+        "6002220974",
+        "6001461608",
+        "6001429083"
+      ]
+    },
+    {
+      "statement": "Only 10% of postings disclose salary information.",
+      "metric_ref": "pay_transparency",
+      "confidence": "Medium",
+      "n_postings": 49,
+      "evidence_ids": [
+        "5987233012",
+        "5997996462",
+        "5964494066"
+      ]
+    }
+  ],
+  "recommendations": {
+    "job_title": "Data Analyst",
+    "salary_band": {
+      "low": 1100000.0,
+      "high": 1600000.0,
+      "currency": "INR",
+      "period": "year",
+      "basis": "25th to 75th percentile of 5 disclosed salaries"
+    },
+    "top_skills": [
+      "SQL",
+      "Power BI",
+      "Python",
+      "UPI"
+    ]
+  },
+  "hiring_outlook": {
+    "label": "Competitive",
+    "reason": "With 49 relevant postings and a top 5 employer share of 20%, based on posting data only."
+  },
+  "stats": {
+    "n_found": 150,
+    "n_unique": 140,
+    "n_relevant": 49,
+    "top_employers": [
+      [
+        "Eurofins GSC IT DC",
+        3
+      ],
+      [
+        "Smiths Detection",
+        2
+      ],
+      [
+        "Target",
+        2
+      ],
+      [
+        "Euromonitor",
+        2
+      ],
+      [
+        "India’s first online school",
+        1
+      ]
+    ],
+    "employer_concentration_top5": 0.204,
+    "median_age_days": 10.1,
+    "share_posted_last_14d": 0.694,
+    "share_older_30d": 0.02,
+    "n_undated": 0,
+    "top_titles": [
+      [
+        "Data Analyst",
+        14
+      ],
+      [
+        "Senior Data Analyst",
+        8
+      ],
+      [
+        "Sr. Data Analyst",
+        2
+      ],
+      [
+        "Data Management Analyst",
+        2
+      ],
+      [
+        "Data Analyst II",
+        1
+      ],
+      [
+        "Data Analyst- Finance",
+        1
+      ],
+      [
+        "AI Data Analyst",
+        1
+      ],
+      [
+        "Clinical Data Analyst",
+        1
+      ],
+      [
+        "DATA ANALYST L3",
+        1
+      ],
+      [
+        "Clinical Data Analyst II",
+        1
+      ]
+    ],
+    "salary": {
+      "currency": "INR",
+      "period": "year",
+      "median": 1450000.0,
+      "p25": 1100000.0,
+      "p75": 1600000.0,
+      "n_disclosed": 5,
+      "n_dropped_outliers": 0,
+      "n_predicted_excluded": 0,
+      "disclosure_share": 0.102
+    }
+  },
+  "skill_counts": [
+    {
+      "skill": "SQL",
+      "count": 4,
+      "share": 0.082
+    },
+    {
+      "skill": "Power BI",
+      "count": 2,
+      "share": 0.041
+    },
+    {
+      "skill": "Python",
+      "count": 2,
+      "share": 0.041
+    },
+    {
+      "skill": "UPI",
+      "count": 2,
+      "share": 0.041
+    },
+    {
+      "skill": "Azure",
+      "count": 1,
+      "share": 0.02
+    },
+    {
+      "skill": "Databricks",
+      "count": 1,
+      "share": 0.02
+    },
+    {
+      "skill": "DAX",
+      "count": 1,
+      "share": 0.02
+    },
+    {
+      "skill": "ERP",
+      "count": 1,
+      "share": 0.02
+    },
+    {
+      "skill": "ETL",
+      "count": 1,
+      "share": 0.02
+    },
+    {
+      "skill": "PL/SQL",
+      "count": 1,
+      "share": 0.02
+    },
+    {
+      "skill": "Power Query",
+      "count": 1,
+      "share": 0.02
+    },
+    {
+      "skill": "PySpark",
+      "count": 1,
+      "share": 0.02
+    },
+    {
+      "skill": "Salesforce",
+      "count": 1,
+      "share": 0.02
+    },
+    {
+      "skill": "SAP",
+      "count": 1,
+      "share": 0.02
+    },
+    {
+      "skill": "SAS",
+      "count": 1,
+      "share": 0.02
+    }
+  ],
+  "run_notes": {
+    "questions_asked": [
+      {
+        "question": "Approve the search plan?",
+        "answer": "approved"
+      }
+    ],
+    "assumptions": [
+      "Searched postings from the last 30 days"
+    ],
+    "postings_found": 150,
+    "postings_after_dedupe": 140,
+    "postings_relevant": 49,
+    "postings_analysed": 49,
+    "broaden_steps": [],
+    "batches_failed": 0,
+    "llm_calls": 9,
+    "adzuna_calls": 0,
+    "warnings": []
+  }
+}

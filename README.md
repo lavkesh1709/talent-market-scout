@@ -1,73 +1,126 @@
 # Talent Market Scout Agent
 
-A human-in-the-loop LangGraph agent that turns a hiring request (role + location) into a market brief built from real Adzuna job postings. Full design: [DESIGN.md](DESIGN.md).
+A human-in-the-loop agent, built with LangGraph and LangChain, that turns a hiring request such as "Data Analyst, Bangalore" into a short market brief from real Adzuna job postings. The brief covers how many jobs are open, what they pay, which skills employers ask for, and how hard the role will be to fill.
 
-> Work in progress: built milestone by milestone (DESIGN.md section 15). This README is completed in M11.
+If the request is unclear ("Engineer, Texas"), the agent pauses and asks 1 to 3 questions, then resumes on the same thread. It also pauses to let you approve or edit the search plan before it fetches anything. The brief is saved as JSON and Markdown. Every number in it is computed in code from the postings, and a validator rejects any number in the text that is not in that data.
+
+Samples: [clear request](samples/clear_data_analyst_bangalore/brief.md) · [ambiguous request](samples/ambiguous_engineer_texas/brief.md) · Full design: [DESIGN.md](DESIGN.md) · Write-up: [docs/writeup.md](docs/writeup.md)
+
+## Architecture
+
+```
+START -> intake --(clear?)--> ask_user [pause] -> back to intake (at most 2 rounds)
+            |               \-> finalize_no_data   (nothing searchable, e.g. unsupported country)
+            v
+       plan_search -> approve_plan [pause: approve or edit the plan]
+            v
+       agent_fetch <-> execute_tools      the model calls the search_jobs @tool; code runs it
+            v
+       dedupe -> filter_relevance --(enough postings?)--> broaden_search -> agent_fetch (at most 2 times)
+                                   \-> finalize_no_data   (zero relevant after broadening)
+            v
+       compute_stats -> analyze_batches -> synthesize_brief -> validate_brief --(errors?)--> synthesize_brief (max 3 attempts)
+                                                                    v
+                                                                finalize -> END
+```
+
+- **State** ([state.py](src/talent_scout/state.py)) is a `TypedDict` with a comment on every field. Lists that grow across steps (`clarifications`, `jobs_raw`, `broaden_log`, `errors`) use an append reducer. Everything else is replaced by the node that owns it.
+- **Every routing decision is a conditional edge** in [routing.py](src/talent_scout/routing.py): clarify or skip, keep calling tools or stop, enough postings or broaden, and accept the brief or retry. They are pure functions with unit tests.
+- **The pauses** use `interrupt()` in their own small nodes ([clarify.py](src/talent_scout/nodes/clarify.py), [approve.py](src/talent_scout/nodes/approve.py)). They resume with `Command(resume=...)` on a `MemorySaver` checkpointer, using the same `thread_id`.
+- **Tool calling:** Adzuna is a LangChain `@tool` bound to the model, and the model decides which titles and pages to search. A custom `execute_tools` node stores the postings in state and gives the model only a one-line summary per call.
+- **What the LLM does:** it reads the request, plans the titles, judges title relevance, extracts skills in batches of 25, and writes the brief's sentences. All of these use Pydantic structured output.
+- **What code does:** dedupe, salary normalisation and percentiles, skill counting, confidence levels, the salary band, the number check and the Markdown rendering. See DESIGN.md section 7 for the rules and thresholds.
+
+| Confidence | General insight | Salary insight | Skills insight |
+|---|---|---|---|
+| High | 50 or more relevant postings | 30 or more disclosed salaries | never (descriptions are truncated) |
+| Medium | 15 to 49 | 10 to 29 | 15 or more postings analysed |
+| Low | under 15 | under 10 | under 15 |
 
 ## Setup
 
-Requires Python 3.10+ (DESIGN.md says 3.11+, but nothing in the code needs 3.11).
+Requires Python 3.10+.
 
 ```bash
+git clone <this repo> && cd talent-market-scout
 python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
-cp .env.example .env   # then fill in your keys
+cp .env.example .env   # then fill in the keys below
 ```
 
-The default LLM is Google Gemini (`LLM_MODEL=google_genai:gemini-3.5-flash-lite`, key in `GOOGLE_API_KEY`). Any LangChain provider works via `LLM_MODEL=provider:model` once its package is installed and its key is set. On a free tier, raise `LLM_MIN_INTERVAL_SECONDS` (e.g. `6`) if you hit per-minute limits.
+| Setting in `.env` | Meaning |
+|---|---|
+| `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Free key from developer.adzuna.com |
+| `LLM_MODEL` | `provider:model`, default `google_genai:gemini-3.5-flash-lite` |
+| `GOOGLE_API_KEY` | Key for the provider in `LLM_MODEL` (or `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`, with that provider's LangChain package installed) |
+| `LLM_FALLBACK_MODEL` | Optional second model, used when the main one fails |
+| `LLM_MIN_INTERVAL_SECONDS` | Gap between LLM calls; raise it (e.g. `6`) on a free tier with per-minute limits |
+| `ADZUNA_CACHE` | `1` (default) caches Adzuna responses in `.cache/adzuna/` |
+| `MAX_ADZUNA_CALLS_PER_RUN` | Live Adzuna calls allowed per run (default 12) |
+
+A missing or invalid setting stops the program at startup with a one-line message.
 
 ## Run
 
 ```bash
-python run.py "Data Analyst, Bangalore"   # clear: no questions
+python run.py "Data Analyst, Bangalore"   # clear: no questions, straight to the plan
 python run.py "Engineer, Texas"           # ambiguous: the agent asks, you answer, it resumes
 ```
 
-If the request is unclear, the agent pauses and asks 1 to 3 questions (at most 2 rounds); vague answers are replaced by defaults, which are listed as assumptions. Before any job search, it pauses once more to show the search plan (titles, location, date window): press Enter to approve it, or type `e` to change the titles, the location (`-` for the whole country) or the date window (`0` for no limit). Your edits are applied exactly as typed and listed in the run notes. Missing or invalid keys stop the program at startup with a one-line message. Each run prints `LLM calls used: N` and `Adzuna calls used: N`.
+1. **Clarifying questions** (only if needed): 1 to 3 questions, at most 2 rounds. If an answer is vague ("any", "idk", empty), the agent applies a default and lists it as an assumption.
+2. **Plan review:** the agent shows the titles, location and date window. Press Enter to approve, or type `e` to change the titles, the location (`-` for the whole country) or the date window (`0` for no limit).
+3. **The brief** is printed and saved as `outputs/<thread_id>/brief.json` and `brief.md`, with `LLM calls used` and `Adzuna calls used`.
 
-Adzuna calls are budgeted: successful responses are cached in `.cache/adzuna/` (a repeated search costs nothing), and a run never makes more than `MAX_ADZUNA_CALLS_PER_RUN` live calls (default 12; set it lower for a trial key, e.g. `MAX_ADZUNA_CALLS_PER_RUN=3 python run.py ...`). When the cap is hit, the agent stops searching and continues with what it has.
-
-The brief is printed and saved as `outputs/<thread_id>/brief.json` and `brief.md`. The LLM only writes wording; every number (counts, salary band, skill counts, confidence) is computed in code, and the Markdown is rendered from the JSON by code, so the two always agree. Before a brief is saved, a validator checks it: every statistic in the text must appear in the computed data, the summary must be 2 to 3 sentences, the outlook reason must be one sentence, the recommended title must be one actually seen. A failed brief is rewritten with the errors (at most 3 attempts); if problems remain, the brief still ships with each one listed under run-notes warnings.
+A typical run takes 20 to 110 seconds and makes 7 to 20 LLM calls.
 
 ## Tests
 
 ```bash
-pytest
+pytest                                # 276 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
+python scripts/run_matrix.py          # LIVE: 11 varied requests with scripted answers -> docs/run_matrix_results.md
+python scripts/make_samples.py        # LIVE: regenerates samples/
 ```
 
-Tests never touch the network (it is blocked in `tests/conftest.py`): Adzuna is replayed from `fixtures/`, and the LLM is a fake.
+The last run matrix passed 11 of 11. It covered a clear request, an ambiguous role, an ambiguous location, a non-US city, typos, a one-word role, a niche role, a generic role, an unsupported country, a remote-only role and a non-English request. Each case took 16 to 107 seconds.
 
-The run matrix makes **live** calls: 11 varied requests with scripted answers (clear, ambiguous role and location, non-US city, typos, one-word role, niche role, generic role, unsupported country, remote-only, non-English), printed as a pass/fail table and saved to [docs/run_matrix_results.md](docs/run_matrix_results.md):
+## Edge cases
 
-```bash
-python scripts/run_matrix.py          # all cases
-python scripts/run_matrix.py 2 9      # only cases 2 and 9
-```
+DESIGN.md section 11 lists 24 cases; each has a test or a run-matrix case. The main ones:
 
-Last run: 11 of 11 passed, 117 LLM calls, 19 live Adzuna calls (the rest from cache), 16 to 107 seconds per case.
+- **More than 200 postings:** analysed in batches of 25 (always batched). Above 400, a fixed-seed sample is taken and noted.
+- **Niche roles or small locations:** the search broadens at most twice. Level 1 uses looser titles and a doubled date window; level 2 widens to the whole country. After that the agent continues with what it has, marks everything Low confidence and says so. With zero relevant postings it returns an `insufficient_data` brief.
+- **Vague requests or answers:** the agent asks again, at most 2 rounds, then applies defaults and records them. It never replaces an unsupported country with one the user did not name.
+- **Salary data:** pay is normalised to annual (hourly × 2080, monthly × 12), using the midpoint of a range. Outliers are dropped. Adzuna's predicted salaries are excluded and counted, and "no salary disclosed" is stated plainly.
+- **API problems:** 429s, timeouts and 5xx errors are retried with backoff. Errors reach the model as text. A dead or exhausted API ends with an `insufficient_data` brief that names the cause. On the LLM side, malformed output is retried once, then the fallback model answers.
+
+## Known limitations
+
+- **Descriptions are truncated, so skills are under-counted.** Adzuna returns only the first 500 characters of each description, mostly company boilerplate. In 62 real "Data Analyst, Bangalore" postings, SQL appears in the snippet text of only 6. Skill shares are lower bounds, and skills confidence is never High.
+- **Predicted salaries are excluded, so pay coverage is often low.** About 5 to 10% of Indian postings state a salary. Most US salaries are Adzuna estimates, which we exclude.
+- **The hiring outlook uses demand data only.** Postings show how many employers are hiring, not how many candidates exist. The outlook is a reasoned guess from volume, recency, employer concentration and pay disclosure, and the brief says so.
+- **`MemorySaver` is in-memory.** A paused run is lost if the process exits.
+- **There is a single job source.** Adzuna covers 19 countries; any other location ends with a clear message.
+- **There is no currency conversion.** Salaries are in the search country's currency. If the user asks for another currency, the brief says it was not converted.
+- **The relevance filter is LLM-based and can be wrong.** Titles that are plainly the role are always kept by code; the LLM judges the grey zone, such as whether a "BI Analyst" counts as a "Data Analyst".
+- **Results vary between runs.** The plan's title variants and the relevance verdicts come from the LLM, so the same request can give somewhat different postings. For example, "Software Engineer, Austin" found 93 relevant postings in one run and 119 in another. Every brief still traces back to its own postings.
 
 ## LLM notes
 
-- **Temperature with Gemini 3+.** The code calls `init_chat_model(LLM_MODEL, temperature=0)` so that providers which honour temperature stay deterministic. Gemini 3+ models use fixed sampling and ignore it; `langchain-google-genai` then emits a `UserWarning` ("...the sampling parameter(s) temperature will be ignored") on every call. `llm.py` suppresses exactly that warning and nothing else.
-- **One retry layer.** The provider's built-in retries are switched off and `llm.py` retries rate limits, server and network errors itself (4 attempts, exponential backoff), so quota use is predictable. A persistent rate limit ends the run with "LLM quota exhausted; try later or switch LLM_MODEL".
-- **Fallback model (optional).** Set `LLM_FALLBACK_MODEL` (e.g. another Gemini model, or a different provider with its key) and it answers any request the main model cannot: a structured answer that still does not fit the schema after one retry (the error is sent back to the model on that retry), or a provider that keeps failing. After a setup error (bad key, unknown model) the main model is skipped for the rest of the run. The run notes say how many requests the fallback answered.
-- **Checkpointer types.** Recent LangGraph versions only restore allow-listed types from a checkpoint; `graph.make_checkpointer()` registers every model in `models.py`, so resuming a paused run keeps working.
-
-## Known limitations (found so far)
-
-- **Skills are badly under-counted.** Adzuna returns only the first 500 characters of each description, and those are mostly company boilerplate. In 62 real "Data Analyst, Bangalore" postings, SQL appears in the snippet text of only 6, Python in 3, Power BI in 2 and Excel in none; the LLM's extraction matches the text. Skill shares are therefore lower bounds, and skills confidence is never above Medium.
-- **Real salaries are rare.** Only about 5 to 8% of Indian postings state a salary, and most US salaries are Adzuna estimates, which are excluded.
+- **Temperature with Gemini 3+:** the code passes `temperature=0` so that other providers stay deterministic. Gemini 3+ ignores it and warns on every call, so [llm.py](src/talent_scout/llm.py) hides exactly that one warning.
+- **One retry layer:** the providers' own retries are turned off, and `llm.py` retries rate limits, server errors and network errors (4 attempts, exponential backoff). A persistent rate limit ends with "LLM quota exhausted; try later or switch LLM_MODEL".
+- **Fallback model:** a structured answer that fails validation is retried once, with the parsing error sent back to the model. If it fails again, `LLM_FALLBACK_MODEL` answers, and it also takes over when the provider gives up. After a setup error (bad key, unknown model), the main model is skipped for the rest of the run.
 
 ## Differences from DESIGN.md
 
 - Python 3.10+ instead of 3.11+.
-- `route_after_intake` has a third outcome, `finalize_no_data`, for a request that still cannot be searched after the clarification rounds (no role, or a country Adzuna does not cover; edge case 6). The design asks for a clean stop but its graph had no edge for it.
-- Broaden level 2 widens a city or region search straight to the whole country (DESIGN.md says one step, city to its state). Adzuna results carry no reliable "state of this city", so the step is country-wide; the run notes say "widened location from X to all of Y". If the search is already country-wide, level 2 removes the date limit instead.
-- `MarketStats` has two extra fields the design's rules need but its model lacked: `share_older_30d` (outlook signal, section 7.5) and `n_undated` (postings without a date are "counted", section 7.2).
-- An unsupported country is replaced only by a place the user names in an answer. In testing, the model answered "idk" for "Data Analyst, Lagos" by searching London; code now reverts such a swap, so the run ends with an insufficient-data brief (edge case 6).
-- A skills insight is required only when skills were found; nursing snippets, for example, often name none.
-- Extra A: `build_graph(review_plan=True)` adds the plan pause; the CLI and run matrix turn it on, and tests of other parts leave it off. Approval is sent as the string `"approved"`: in LangGraph 1.2, `Command(resume=None)` counts as no answer and an empty dict as a map of interrupt ids. The approval and any edits are recorded alongside the clarifying questions in the run notes.
-- Extra B also covers provider failures, not only malformed output (edge case 23 asks for the fallback there too).
-- `Brief` has one extra field, `skill_counts` (top skills with posting counts and shares), and the Markdown shows it as a table. It lets a reader check every skill figure in the text ("SQL in 4 of 50 postings"); agreed during M8.
-- The relevance filter always keeps titles that are plainly the requested role ("Data Analyst", "Sr. Data Analyst", "Data Analyst II"), whatever the LLM answers; the LLM decides only the grey zone. In testing, Gemini occasionally left such titles out when listing numbers. Relevance is always judged against the user's role, never against titles added by broadening.
+- `route_after_intake` has a third outcome, `finalize_no_data`, for requests that still cannot be searched after the clarification rounds: no role, or a country Adzuna does not cover (edge case 6).
+- Broaden level 2 widens a city or region straight to the whole country. Adzuna results carry no reliable state for a city. Run notes and the summary say the search was widened.
+- `MarketStats` has two extra fields the rules need: `share_older_30d` (an outlook signal) and `n_undated`.
+- An unsupported country is replaced only by a place the user names. In testing, the model answered "idk" for "Data Analyst, Lagos" by searching London, so code now reverts such a swap.
+- A skills insight is required only when some skills were found; nursing snippets, for example, often name none.
+- `Brief.skill_counts` (with a skills table in the Markdown) was added so every skill figure in the text can be checked.
+- Relevance always keeps titles that are plainly the requested role, whatever the LLM answers, and is judged against the user's role only, never against titles added by broadening.
+- Extra A is switched on by `build_graph(review_plan=True)`, as the CLI does. Approval is sent as the string `"approved"`: in LangGraph 1.2, `Command(resume=None)` counts as no answer.
+- Extra B also falls back on provider failures, not only on malformed output (edge case 23).
+- Not built, by design (DESIGN.md 1.5): web UI, deployment, parallel analysis with `Send`, and long-term memory with `Store`.

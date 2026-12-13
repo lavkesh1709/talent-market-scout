@@ -297,3 +297,9 @@ def test_no_skills_insight_is_required_when_no_skills_were_found() -> None:
     draft = draft_for(state)
     draft.insights[2] = InsightDraft(statement="Most postings appeared recently.", metric_ref="recency")
     assert brief_errors(assemble_brief(draft, state), allowed_numbers(brief_input(state))) == []
+
+
+def test_salaries_reach_the_model_as_whole_numbers() -> None:
+    use(FakeGateway([]))
+    salary = brief_input(bangalore_state())["salary"]
+    assert all(isinstance(salary[k], int) for k in ("median", "p25", "p75"))

@@ -1,0 +1,29 @@
+{
+  "request": "Engineer, Texas",
+  "pauses": [
+    {
+      "pause": "clarifying questions",
+      "round": 1,
+      "questions": [
+        "Which kind of engineer do you mean, e.g. software, civil, mechanical or electrical?",
+        "Should I search the whole of Texas or a specific city, e.g. Austin, Houston or Dallas?"
+      ],
+      "answer": "Software engineer, in Austin"
+    },
+    {
+      "pause": "search plan review",
+      "plan": {
+        "titles": [
+          "software engineer",
+          "software developer",
+          "swe",
+          "application developer"
+        ],
+        "where": "Austin",
+        "country": "us",
+        "max_days_old": 30
+      },
+      "answer": "approved"
+    }
+  ]
+}

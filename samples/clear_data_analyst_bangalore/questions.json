@@ -1,0 +1,20 @@
+{
+  "request": "Data Analyst, Bangalore",
+  "pauses": [
+    {
+      "pause": "search plan review",
+      "plan": {
+        "titles": [
+          "data analyst",
+          "business data analyst",
+          "reporting analyst",
+          "data analytics specialist"
+        ],
+        "where": "Bangalore",
+        "country": "in",
+        "max_days_old": 30
+      },
+      "answer": "approved"
+    }
+  ]
+}

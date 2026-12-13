@@ -63,6 +63,11 @@ def pct(share: float | None) -> int | None:
     return None if share is None else round(share * 100)
 
 
+def whole(value: float | None) -> int | None:
+    """Money as a whole number: given 169050.0, the model would write "169050.0 USD"."""
+    return None if value is None else round(value)
+
+
 def brief_input(state: State) -> dict[str, Any]:
     """Compact JSON for the LLM. Percentages are pre-computed so the model never has to do arithmetic."""
     s: MarketStats = state["stats"]
@@ -83,8 +88,8 @@ def brief_input(state: State) -> dict[str, Any]:
         "employers": {"top5": [{"name": n, "postings": c} for n, c in s.top_employers],
                       "top5_share_pct": pct(s.employer_concentration_top5)},
         "salary": {"currency": s.salary.currency, "period": "year", "n_disclosed": s.salary.n_disclosed,
-                   "disclosed_pct": pct(s.salary.disclosure_share), "median": s.salary.median,
-                   "p25": s.salary.p25, "p75": s.salary.p75,
+                   "disclosed_pct": pct(s.salary.disclosure_share), "median": whole(s.salary.median),
+                   "p25": whole(s.salary.p25), "p75": whole(s.salary.p75),
                    "predicted_excluded": s.salary.n_predicted_excluded, "outliers_dropped": s.salary.n_dropped_outliers},
         "skills": [{"skill": c.skill, "postings": c.count, "share_pct": pct(c.share)} for c in skills],
         "top_titles": [{"title": t, "postings": n} for t, n in s.top_titles],

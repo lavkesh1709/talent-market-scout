@@ -1,0 +1,293 @@
+{
+  "status": "ok",
+  "role": "Software Engineer",
+  "location": "Austin",
+  "summary": "There is a strong demand for Software Engineer roles with 119 relevant postings analyzed in Austin. Pay is rarely disclosed with only 17 postings showing salary details, where the median is 169,050 USD a year. The main takeaway is that Oracle Corporation leads hiring while top skills like Java and NET appear across the market.",
+  "insights": [
+    {
+      "statement": "There are 119 relevant postings available for analysis.",
+      "metric_ref": "volume",
+      "confidence": "High",
+      "n_postings": 119,
+      "evidence_ids": [
+        "5996272974",
+        "5996272946",
+        "5975947797"
+      ]
+    },
+    {
+      "statement": "The median age of postings is 6.4 days.",
+      "metric_ref": "recency",
+      "confidence": "High",
+      "n_postings": 119,
+      "evidence_ids": [
+        "6002497719",
+        "6001418879",
+        "6001209512"
+      ]
+    },
+    {
+      "statement": "Oracle Corporation leads employers with 18 postings.",
+      "metric_ref": "employers",
+      "confidence": "High",
+      "n_postings": 119,
+      "evidence_ids": [
+        "5989973342",
+        "5973283151",
+        "6000390924"
+      ]
+    },
+    {
+      "statement": "Pay is rarely disclosed in these postings, with a median salary of 169,050 USD a year.",
+      "metric_ref": "salary",
+      "confidence": "Medium",
+      "n_postings": 17,
+      "evidence_ids": [
+        "5996272974",
+        "5996272946",
+        "5975947797"
+      ]
+    },
+    {
+      "statement": "Java appears in 8 postings, representing a 7% share.",
+      "metric_ref": "skills",
+      "confidence": "Medium",
+      "n_postings": 119,
+      "evidence_ids": [
+        "5996234281",
+        "5991300544",
+        "5989972318"
+      ]
+    },
+    {
+      "statement": "Only 14% of postings disclose pay information.",
+      "metric_ref": "pay_transparency",
+      "confidence": "High",
+      "n_postings": 119,
+      "evidence_ids": [
+        "5996272974",
+        "5996272946",
+        "5975947797"
+      ]
+    }
+  ],
+  "recommendations": {
+    "job_title": "Software Engineer",
+    "salary_band": {
+      "low": 135000.0,
+      "high": 188000.0,
+      "currency": "USD",
+      "period": "year",
+      "basis": "25th to 75th percentile of 17 disclosed salaries"
+    },
+    "top_skills": [
+      "Java",
+      "NET",
+      "Python",
+      "React",
+      "Elasticsearch",
+      "C#",
+      "Linux",
+      "Red Hat",
+      "REST",
+      "Salesforce",
+      "SOAP",
+      "AWS",
+      "C++",
+      "C/C++",
+      "GCP"
+    ]
+  },
+  "hiring_outlook": {
+    "label": "Favourable",
+    "reason": "Based on posting data only, 75% of postings were posted in the last 14 days and only 3% are older than 30 days."
+  },
+  "stats": {
+    "n_found": 153,
+    "n_unique": 144,
+    "n_relevant": 119,
+    "top_employers": [
+      [
+        "Oracle Corporation",
+        18
+      ],
+      [
+        "Elastic",
+        12
+      ],
+      [
+        "IBM",
+        8
+      ],
+      [
+        "Charles Schwab",
+        5
+      ],
+      [
+        "Amazon",
+        5
+      ]
+    ],
+    "employer_concentration_top5": 0.403,
+    "median_age_days": 6.4,
+    "share_posted_last_14d": 0.748,
+    "share_older_30d": 0.034,
+    "n_undated": 0,
+    "top_titles": [
+      [
+        "Software Engineer",
+        12
+      ],
+      [
+        "Software Developer 2",
+        4
+      ],
+      [
+        "Wireless Software Engineer",
+        3
+      ],
+      [
+        "Software Developer 3",
+        3
+      ],
+      [
+        "Senior Software Developer",
+        3
+      ],
+      [
+        "Software Developer",
+        3
+      ],
+      [
+        "Principal Software Development Engineer",
+        2
+      ],
+      [
+        "Software Development Engineer, Workshop Studio",
+        2
+      ],
+      [
+        "Front end Developer (React Native)",
+        2
+      ],
+      [
+        "Confluent - Staff Software Engineer - Infrastructure",
+        1
+      ]
+    ],
+    "salary": {
+      "currency": "USD",
+      "period": "year",
+      "median": 169050.0,
+      "p25": 135000.0,
+      "p75": 188000.0,
+      "n_disclosed": 17,
+      "n_dropped_outliers": 0,
+      "n_predicted_excluded": 102,
+      "disclosure_share": 0.143
+    }
+  },
+  "skill_counts": [
+    {
+      "skill": "Java",
+      "count": 8,
+      "share": 0.067
+    },
+    {
+      "skill": "NET",
+      "count": 8,
+      "share": 0.067
+    },
+    {
+      "skill": "Python",
+      "count": 7,
+      "share": 0.059
+    },
+    {
+      "skill": "React",
+      "count": 7,
+      "share": 0.059
+    },
+    {
+      "skill": "Elasticsearch",
+      "count": 6,
+      "share": 0.05
+    },
+    {
+      "skill": "C#",
+      "count": 4,
+      "share": 0.034
+    },
+    {
+      "skill": "Linux",
+      "count": 4,
+      "share": 0.034
+    },
+    {
+      "skill": "Red Hat",
+      "count": 4,
+      "share": 0.034
+    },
+    {
+      "skill": "REST",
+      "count": 4,
+      "share": 0.034
+    },
+    {
+      "skill": "Salesforce",
+      "count": 4,
+      "share": 0.034
+    },
+    {
+      "skill": "SOAP",
+      "count": 4,
+      "share": 0.034
+    },
+    {
+      "skill": "AWS",
+      "count": 3,
+      "share": 0.025
+    },
+    {
+      "skill": "C++",
+      "count": 3,
+      "share": 0.025
+    },
+    {
+      "skill": "C/C++",
+      "count": 3,
+      "share": 0.025
+    },
+    {
+      "skill": "GCP",
+      "count": 3,
+      "share": 0.025
+    }
+  ],
+  "run_notes": {
+    "questions_asked": [
+      {
+        "question": "Which kind of engineer do you mean, e.g. software, civil, mechanical or electrical? / Should I search the whole of Texas or a specific city, e.g. Austin, Houston or Dallas?",
+        "answer": "Software engineer, in Austin"
+      },
+      {
+        "question": "Approve the search plan?",
+        "answer": "approved"
+      }
+    ],
+    "assumptions": [
+      "Searched postings from the last 30 days",
+      "Searched any work mode",
+      "Salary in local currency USD"
+    ],
+    "postings_found": 153,
+    "postings_after_dedupe": 144,
+    "postings_relevant": 119,
+    "postings_analysed": 119,
+    "broaden_steps": [],
+    "batches_failed": 0,
+    "llm_calls": 15,
+    "adzuna_calls": 1,
+    "warnings": []
+  }
+}
