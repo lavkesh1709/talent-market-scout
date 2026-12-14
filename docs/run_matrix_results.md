@@ -56,3 +56,17 @@ Model: `google_genai:gemini-3.5-flash-lite`. 18 of 18 passed. LLM calls: 260, Ad
 - **Data Analyst, London, hybrid**: Work mode 'hybrid' was requested, but Adzuna cannot filter by work mode, so these figures cover postings of every work mode.
 - **Warehouse Operative, Birmingham, UK**: 3 stated salaries were below 8,000 GBP a year, so they look hourly, daily or monthly; they were left out of the salary figures.
 - **Data Analyst, Shimla**: 2 stated salaries were below 100,000 INR a year, so they look hourly, daily or monthly; they were left out of the salary figures.
+
+## Re-check with the 60-day default window (2026-12-14)
+
+After the default search window changed from 30 to 60 days (so time-to-hire can be measured), 6 cases were run again:
+
+| # | Case | Request | Paused | Status | Relevant | Salaries | Outlook | Broaden | Brief attempts | Warnings | LLM | Adzuna | Time (s) | Result |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | clear | Data Analyst, Bangalore | no | ok | 51 | 5 | Competitive | 0 | 1 | 0 | 9 | 4 | 22 | PASS |
+| 2 | ambiguous role | Engineer, Texas | yes | ok | 136 | 18 | Competitive | 0 | 1 | 0 | 15 | 4 | 42 | PASS |
+| 3 | non-US city | Registered Nurse, Manchester, UK | no | ok | 28 | 18 | Favourable | 0 | 1 | 1 | 9 | 6 | 17 | PASS |
+| 4 | niche role | Clinical Data Manager, Pune | no | ok | 30 | 0 | Competitive | 2 | 1 | 0 | 20 | 8 | 57 | PASS |
+| 5 | very generic role | Manager, London | yes | ok | 124 | 29 | Competitive | 0 | 1 | 1 | 16 | 4 | 71 | PASS |
+| 6 | hourly-paid role | Warehouse Operative, Birmingham, UK | no | ok | 44 | 36 | Competitive | 0 | 1 | 1 | 11 | 6 | 29 | PASS |
+

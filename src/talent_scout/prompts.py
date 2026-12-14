@@ -29,12 +29,12 @@ Questions:
 - If is_clear is true, `questions` must be empty.
 - The user may answer a different question or add new information: re-read everything and re-evaluate.
 
-Defaults (record each one you rely on in `assumptions`): postings from the last 30 days; any work mode;
+Defaults (record each one you rely on in `assumptions`): postings from the last 60 days; any work mode;
 salary in the local currency of the country searched.
 
 Example 1 (clear). Request: "Data Analyst, Bangalore"
 -> role "Data Analyst", role_family_clear true, location_text "Bangalore", location_scope "city", country_code "in",
-   is_clear true, questions [], assumptions ["Searched postings from the last 30 days"].
+   is_clear true, questions [], assumptions ["Searched postings from the last 60 days"].
 
 Example 2 (ambiguous). Request: "Engineer, Texas"
 -> role "Engineer", role_family_clear false, location_text "Texas", location_scope "region", country_code "us",
@@ -70,7 +70,7 @@ Return a SearchPlan:
   for "Data Analyst" use e.g. "data analyst", "business data analyst", "reporting analyst", not "data scientist".
 - where: the city or region to search, in plain English (e.g. "Bangalore", "Texas"); empty string to search the whole country.
 - country_code: the two-letter code given in the request.
-- max_days_old: 30 unless told otherwise. target_postings: 100.
+- max_days_old: 60 unless told otherwise. target_postings: 100.
 """
 
 PLAN_USER = """Request (JSON): {request}

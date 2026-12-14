@@ -2,13 +2,13 @@
   "status": "ok",
   "role": "Software Engineer",
   "location": "Austin",
-  "summary": "We analyzed 125 relevant postings for Software Engineer in Austin. Salary is disclosed in 20% of postings with a median of 169050 USD a year. Overall, the market shows steady activity with Oracle Corporation leading hiring efforts.",
+  "summary": "This hiring-market brief covers 106 relevant Software Engineer postings in Austin. Disclosed salaries show the middle 50% spanning 143,525 USD to 194,000 USD a year, though pay is only provided in a minority of listings. Overall, the data points to active hiring demand led by a few major employers.",
   "insights": [
     {
-      "statement": "There are 125 relevant postings available for analysis.",
+      "statement": "There are 106 relevant postings found for this search.",
       "metric_ref": "volume",
       "confidence": "High",
-      "n_postings": 125,
+      "n_postings": 106,
       "evidence_ids": [
         "5996272974",
         "5996272946",
@@ -16,32 +16,32 @@
       ]
     },
     {
-      "statement": "A median age of 8.4 days reflects active posting updates.",
+      "statement": "63% of listings were posted in the last 14 days.",
       "metric_ref": "recency",
       "confidence": "High",
-      "n_postings": 125,
+      "n_postings": 106,
       "evidence_ids": [
+        "6003097843",
         "6002718685",
-        "6002718616",
-        "6002497719"
+        "6002718616"
       ]
     },
     {
-      "statement": "Oracle Corporation accounts for the top employer postings.",
+      "statement": "Oracle Corporation leads employers with 27 of the relevant roles.",
       "metric_ref": "employers",
       "confidence": "High",
-      "n_postings": 125,
+      "n_postings": 106,
       "evidence_ids": [
         "5989973342",
-        "5973283151",
-        "6000390924"
+        "6000390924",
+        "5929536486"
       ]
     },
     {
-      "statement": "The median disclosed salary stands at 169050 USD a year.",
+      "statement": "The middle 50% of disclosed salaries ranges from 143,525 USD to 194,000 USD a year.",
       "metric_ref": "salary",
       "confidence": "Medium",
-      "n_postings": 25,
+      "n_postings": 15,
       "evidence_ids": [
         "5996272974",
         "5996272946",
@@ -49,21 +49,21 @@
       ]
     },
     {
-      "statement": "Java appears as a top skill across 7 postings.",
+      "statement": "Java appears in 9 of the analyzed postings.",
       "metric_ref": "skills",
       "confidence": "Medium",
-      "n_postings": 125,
+      "n_postings": 106,
       "evidence_ids": [
         "5996234281",
         "5991300544",
-        "5989972318"
+        "5929536486"
       ]
     },
     {
-      "statement": "Pay transparency is present in 20% of the analyzed postings.",
+      "statement": "Pay is disclosed in 14% of the analyzed postings.",
       "metric_ref": "pay_transparency",
       "confidence": "High",
-      "n_postings": 125,
+      "n_postings": 106,
       "evidence_ids": [
         "5996272974",
         "5996272946",
@@ -74,76 +74,82 @@
   "recommendations": {
     "job_title": "Software Engineer",
     "salary_band": {
-      "low": 136550.0,
-      "high": 180000.0,
+      "low": 143525.0,
+      "high": 194000.0,
       "currency": "USD",
       "period": "year",
-      "basis": "25th to 75th percentile of 25 disclosed salaries"
+      "basis": "25th to 75th percentile of 15 disclosed salaries"
     },
     "top_skills": [
       "Java",
-      "NET",
-      "Python",
-      "C/C++",
       "Linux",
-      "AWS",
-      "Oracle Cloud Infrastructure",
-      "Angular",
-      "C#",
+      "Python",
       "C++",
-      "dbt",
-      "Elasticsearch",
-      "GCP",
-      "Lucene",
-      "NET Core"
+      "Oracle Cloud Infrastructure"
     ]
   },
   "hiring_outlook": {
-    "label": "Favourable",
-    "reason": "Based on posting data only, 71% of postings are in the last 14 days, indicating strong market activity."
+    "label": "Competitive",
+    "reason": "Based on posting data only, this market is competitive because there are 106 relevant postings and 63% posted in the last 14 days.",
+    "basis": [
+      "106 relevant postings (high demand: 50 or more)",
+      "Adzuna lists 1,646 matching ads (very high demand: 1,000 or more)",
+      "63% posted in the last 14 days (current demand)",
+      "52 employers, the top 5 hold 46% (many employers chasing the same profile)"
+    ]
   },
   "stats": {
-    "n_found": 160,
-    "n_unique": 148,
-    "n_relevant": 125,
+    "n_found": 150,
+    "n_unique": 137,
+    "n_relevant": 106,
     "top_employers": [
       [
         "Oracle Corporation",
-        28
+        27
       ],
       [
         "Elastic",
         12
       ],
       [
-        "Amazon",
-        5
-      ],
-      [
         "IBM",
         4
       ],
       [
-        "Charles Schwab",
-        4
+        "Procore",
+        3
+      ],
+      [
+        "Maximus Inc.",
+        3
       ]
     ],
-    "employer_concentration_top5": 0.424,
-    "median_age_days": 8.4,
-    "share_posted_last_14d": 0.712,
-    "share_older_30d": 0.024,
+    "employer_concentration_top5": 0.462,
+    "median_age_days": 9.8,
+    "share_posted_last_14d": 0.632,
+    "share_older_30d": 0.226,
     "n_undated": 0,
+    "n_employers": 52,
+    "market_total": 1646,
     "top_titles": [
       [
         "Software Engineer",
-        12
+        7
       ],
       [
         "Software Developer 2",
         4
       ],
       [
+        "Senior Software Developer",
+        4
+      ],
+      [
         "Wireless Software Engineer",
+        3
+      ],
+      [
+        "Principal Application Software Engineer, Java & Cloud",
         3
       ],
       [
@@ -155,114 +161,174 @@
         3
       ],
       [
-        "Senior Software Developer",
-        3
-      ],
-      [
         "Software Developer",
         3
       ],
       [
-        "Senior Software Engineer, AI Platform",
+        "Staff Software Engineer",
         2
       ],
       [
-        "Senior Software Engineer",
-        2
-      ],
-      [
-        "Full Stack Software Developer (part-time work from home) - AI Trainer",
+        "Full Stack Software Developer",
         2
       ]
     ],
     "salary": {
       "currency": "USD",
       "period": "year",
-      "median": 169050.0,
-      "p25": 136550.0,
-      "p75": 180000.0,
-      "n_disclosed": 25,
+      "median": 164825.0,
+      "p25": 143525.0,
+      "p75": 194000.0,
+      "n_disclosed": 15,
       "n_dropped_outliers": 0,
-      "n_predicted_excluded": 100,
+      "n_predicted_excluded": 91,
       "n_not_annual": 0,
-      "disclosure_share": 0.2
+      "disclosure_share": 0.142
     }
   },
   "skill_counts": [
     {
       "skill": "Java",
-      "count": 7,
-      "share": 0.056
-    },
-    {
-      "skill": "NET",
-      "count": 5,
-      "share": 0.04
-    },
-    {
-      "skill": "Python",
-      "count": 5,
-      "share": 0.04
-    },
-    {
-      "skill": "C/C++",
-      "count": 4,
-      "share": 0.032
+      "count": 9,
+      "share": 0.085
     },
     {
       "skill": "Linux",
+      "count": 6,
+      "share": 0.057
+    },
+    {
+      "skill": "Python",
+      "count": 6,
+      "share": 0.057
+    },
+    {
+      "skill": "C++",
       "count": 4,
-      "share": 0.032
+      "share": 0.038
+    },
+    {
+      "skill": "Oracle Cloud Infrastructure",
+      "count": 4,
+      "share": 0.038
     },
     {
       "skill": "AWS",
       "count": 3,
-      "share": 0.024
+      "share": 0.028
     },
     {
-      "skill": "Oracle Cloud Infrastructure",
+      "skill": "C/C++",
       "count": 3,
-      "share": 0.024
+      "share": 0.028
     },
     {
-      "skill": "Angular",
+      "skill": ".NET",
       "count": 2,
-      "share": 0.016
+      "share": 0.019
+    },
+    {
+      "skill": "APIs",
+      "count": 2,
+      "share": 0.019
+    },
+    {
+      "skill": "C",
+      "count": 2,
+      "share": 0.019
     },
     {
       "skill": "C#",
       "count": 2,
-      "share": 0.016
-    },
-    {
-      "skill": "C++",
-      "count": 2,
-      "share": 0.016
+      "share": 0.019
     },
     {
       "skill": "dbt",
       "count": 2,
-      "share": 0.016
+      "share": 0.019
     },
     {
       "skill": "Elasticsearch",
       "count": 2,
-      "share": 0.016
+      "share": 0.019
     },
     {
       "skill": "GCP",
       "count": 2,
-      "share": 0.016
+      "share": 0.019
     },
     {
       "skill": "Lucene",
       "count": 2,
-      "share": 0.016
+      "share": 0.019
+    }
+  ],
+  "evidence": [
+    {
+      "id": "5996272974",
+      "title": "Confluent - Staff Software Engineer - Infrastructure",
+      "company": "IBM",
+      "url": "https://www.adzuna.com/land/ad/5996272974"
     },
     {
-      "skill": "NET Core",
-      "count": 2,
-      "share": 0.016
+      "id": "5996272946",
+      "title": "Confluent Senior Software Engineer II, Secure Compute",
+      "company": "IBM",
+      "url": "https://www.adzuna.com/land/ad/5996272946"
+    },
+    {
+      "id": "5975947797",
+      "title": "Software Engineer",
+      "company": "Jobot",
+      "url": "https://www.adzuna.com/land/ad/5975947797"
+    },
+    {
+      "id": "6003097843",
+      "title": "Contract Senior .NET Software Developer",
+      "company": "Simplex",
+      "url": "https://www.adzuna.com/land/ad/6003097843"
+    },
+    {
+      "id": "6002718685",
+      "title": "Principal Application Software Engineer (IC4) - Clinical AI Product, Oracle Health",
+      "company": "Oracle",
+      "url": "https://www.adzuna.com/details/6002718685"
+    },
+    {
+      "id": "6002718616",
+      "title": "Intern Conversion - Application Software Engineer",
+      "company": "Oracle",
+      "url": "https://www.adzuna.com/details/6002718616"
+    },
+    {
+      "id": "5989973342",
+      "title": "Principal Platform Software Engineer",
+      "company": "Oracle Corporation",
+      "url": "https://www.adzuna.com/land/ad/5989973342"
+    },
+    {
+      "id": "6000390924",
+      "title": "Senior Software Engineer, Core Infrastructure",
+      "company": "Oracle Corporation",
+      "url": "https://www.adzuna.com/land/ad/6000390924"
+    },
+    {
+      "id": "5929536486",
+      "title": "Principal Application Software Engineer, Java & Cloud",
+      "company": "Oracle Corporation",
+      "url": "https://www.adzuna.com/land/ad/5929536486"
+    },
+    {
+      "id": "5996234281",
+      "title": "Java Software Engineer",
+      "company": "Charles Schwab",
+      "url": "https://www.adzuna.com/land/ad/5996234281"
+    },
+    {
+      "id": "5991300544",
+      "title": "Senior Software Engineer – Java & API Security",
+      "company": "Charles Schwab",
+      "url": "https://www.adzuna.com/land/ad/5991300544"
     }
   ],
   "run_notes": {
@@ -277,18 +343,20 @@
       }
     ],
     "assumptions": [
-      "Searched postings from the last 30 days",
-      "Any work mode",
-      "Salary in USD"
+      "Searched postings from the last 60 days",
+      "Searched any work mode",
+      "Salary in the local currency of the country searched"
     ],
-    "postings_found": 160,
-    "postings_after_dedupe": 148,
-    "postings_relevant": 125,
-    "postings_analysed": 125,
+    "postings_found": 150,
+    "postings_after_dedupe": 137,
+    "postings_relevant": 106,
+    "postings_analysed": 106,
     "broaden_steps": [],
     "batches_failed": 0,
-    "llm_calls": 16,
-    "adzuna_calls": 2,
-    "warnings": []
+    "llm_calls": 21,
+    "adzuna_calls": 4,
+    "warnings": [
+      "The fallback model google_genai:gemini-3.1-flash-lite answered 1 request(s)."
+    ]
   }
 }

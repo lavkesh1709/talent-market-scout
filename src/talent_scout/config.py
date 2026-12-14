@@ -16,7 +16,9 @@ MAX_CLARIFY_ROUNDS = 2
 MIN_RELEVANT_POSTINGS = 15
 MAX_BROADEN_RETRIES = 2
 TARGET_POSTINGS = 100
-DEFAULT_MAX_DAYS_OLD = 30
+# 60, not 30: a 30-day search cannot contain postings open longer than 30 days, so the outlook could not
+# measure time-to-hire, and "posted in the last 14 days" was about half of any 30-day window anyway.
+DEFAULT_MAX_DAYS_OLD = 60
 MAX_TOOL_CALLS_PER_ROUND = 6
 
 # Relevance filter: distinct titles per LLM call. Titles are short, so big batches keep calls low (section 2.1).

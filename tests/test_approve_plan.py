@@ -82,13 +82,13 @@ def test_an_edited_plan_is_the_one_searched(tmp_path: Path, monkeypatch: pytest.
     graph, cfg = build_graph(review_plan=True), {"configurable": {"thread_id": "plan-2"}}
     graph.invoke({"raw_request": "Data Analyst, Bangalore"}, cfg)
 
-    result = graph.invoke(Command(resume={"titles": "data analyst, bi analyst", "max_days_old": 60}), cfg)
+    result = graph.invoke(Command(resume={"titles": "data analyst, bi analyst", "max_days_old": 90}), cfg)
 
     assert result["search_plan"].title_variants == ["data analyst", "bi analyst"]
-    assert result["search_plan"].max_days_old == 60
+    assert result["search_plan"].max_days_old == 90
     last_human = [m for m in fake.tool_prompts[0] if isinstance(m, HumanMessage)][-1].content
     assert last_human.startswith("The user edited the search plan") and '"bi analyst"' in last_human
-    assert result["clarifications"][-1].answer == "edited: titles data analyst, bi analyst; last 60 days"
+    assert result["clarifications"][-1].answer == "edited: titles data analyst, bi analyst; last 90 days"
 
 
 def test_clarifying_questions_and_plan_review_share_one_thread(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,

@@ -16,12 +16,12 @@
         "titles": [
           "software engineer",
           "software developer",
-          "software applications engineer",
-          "backend software engineer"
+          "swe",
+          "application software engineer"
         ],
         "where": "Austin",
         "country": "us",
-        "max_days_old": 30
+        "max_days_old": 60
       },
       "answer": "approved"
     }

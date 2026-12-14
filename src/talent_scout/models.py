@@ -67,7 +67,7 @@ class IntakeResult(BaseModel):
         "Empty when is_clear is true",
     )
     assumptions: list[str] = Field(
-        default_factory=list, description="Defaults applied, each as a short sentence, e.g. 'Searched the last 30 days'"
+        default_factory=list, description="Defaults applied, each as a short sentence, e.g. 'Searched the last 60 days'"
     )
 
 
@@ -82,7 +82,7 @@ class SearchPlan(BaseModel):
     )
     where: str = Field(description="Location for Adzuna's 'where' parameter; empty string for the whole country")
     country_code: str = Field(description="Two-letter lowercase Adzuna country code")
-    max_days_old: int | None = Field(default=30, description="Only postings from the last N days; null for no limit")
+    max_days_old: int | None = Field(default=60, description="Only postings from the last N days; null for no limit")
     target_postings: int = Field(default=100, description="How many postings to aim for in total")
 
 

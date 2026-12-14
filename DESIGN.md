@@ -353,7 +353,7 @@ Key rule: **the LLM never decides confidence, counts, salary figures or skill li
 - Do NOT put `interrupt()` in a `while True` loop. The loop is the graph edge `ask_user -> intake -> route_after_intake`.
 
 ### 5.3 `plan_search`
-- LLM produces `SearchPlan`: 2 to 5 title variants, `where`, country, `max_days_old` (default 30), `target_postings` (default 100).
+- LLM produces `SearchPlan`: 2 to 5 title variants, `where`, country, `max_days_old` (default 60; was 30 until the outlook review after M12, see 7.5), `target_postings` (default 100).
 - On broaden, the prompt receives `broaden_level` and the log of what was tried (see 5.9).
 
 ### 5.4 `agent_fetch` and `execute_tools` (tool calling)
@@ -487,7 +487,7 @@ Each signal tests one phrase of the client's label definitions (thresholds in `c
 | Very high demand | Adzuna's `count` (total matching ads, largest search before broadening) is 1,000 or more | "high demand" |
 | Current demand | 50% or more posted in the last 14 days, with at least 15 postings | strong demand |
 | Many employers | 10 or more employers and the top 5 hold at most 50% | "many employers chasing the same profile" |
-| Long open | 40% or more older than 30 days; **not measured** when the search window is 30 days or less | "long time-to-hire" |
+| Long open | 40% or more older than 30 days; **not measured** when the search window is 30 days or less (the default window is 60 days so it can be measured) | "long time-to-hire" |
 | Demanding profile | 3 or more skills each in over 40% of postings (weak: snippets under-count skills) | "scarce talent" (proxy) |
 
 Rule:

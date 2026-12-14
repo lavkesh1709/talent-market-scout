@@ -12,7 +12,7 @@
         ],
         "where": "Bangalore",
         "country": "in",
-        "max_days_old": 30
+        "max_days_old": 60
       },
       "answer": "approved"
     }

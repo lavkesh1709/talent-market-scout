@@ -30,7 +30,7 @@ class State(TypedDict, total=False):
     clarify_rounds: int
     # Intake's verdict: can we search? Forced true by code once rounds are exhausted.
     is_clear: bool
-    # Defaults applied (e.g. "last 30 days"). Appended so every node can add its own; shown in run notes.
+    # Defaults applied (e.g. "last 60 days"). Appended so every node can add its own; shown in run notes.
     assumptions: Annotated[list[str], add]
 
     # ---- search ----
