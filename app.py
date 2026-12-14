@@ -16,6 +16,13 @@ Gemini and Adzuna quotas, which a public link would otherwise let anyone spend.
 """
 
 import contextlib
+import sys
+from pathlib import Path
+
+# Always run the code in this repository. Streamlit Community Cloud installs the package once and
+# reinstalls only when requirements.txt changes, so an installed copy can lag behind new commits
+# (live error: ModuleNotFoundError for a module added after the first deploy).
+sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 import hmac
 import io
 import os
