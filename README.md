@@ -32,7 +32,9 @@ START -> intake --(clear?)--> ask_user [pause] -> back to intake (at most 2 roun
 - **The pauses** use `interrupt()` in their own small nodes ([clarify.py](src/talent_scout/nodes/clarify.py), [approve.py](src/talent_scout/nodes/approve.py)). They resume with `Command(resume=...)` on a `MemorySaver` checkpointer, using the same `thread_id`.
 - **Tool calling:** Adzuna is a LangChain `@tool` bound to the model, and the model decides which titles and pages to search. A custom `execute_tools` node stores the postings in state and gives the model only a one-line summary per call.
 - **What the LLM does:** it reads the request, plans the titles, judges title relevance, extracts skills in batches of 25, and writes the brief's sentences. All of these use Pydantic structured output.
-- **What code does:** dedupe, salary normalisation and percentiles, skill counting, confidence levels, the salary band, the number check and the Markdown rendering. See DESIGN.md section 7 for the rules and thresholds.
+- **What code does:** dedupe, salary normalisation and percentiles, skill counting, confidence levels, the salary band, the hiring outlook label, the number check and the Markdown rendering. See DESIGN.md section 7 for the rules and thresholds.
+- **The brief** (JSON and Markdown): a 2 to 3 sentence summary; 3 to 8 insights, each with a confidence tag, the number of postings behind it and links to example postings; recommendations (job title, salary band as the middle 50% of disclosed pay, top skills); one hiring outlook with a one-line reason and the signals that decided it; run notes (questions and answers, plan approval, postings analysed, assumptions, broadening steps, warnings).
+- **Hiring outlook, decided by code** ([stats.py](src/talent_scout/stats.py), DESIGN.md 7.5): **Hard to fill** if at least 2 of: many roles open longer than 30 days, 3 or more skills each in over 40% of postings, 1,000 or more matching ads on Adzuna. **Favourable** if there is no demand signal at all (fewer than 50 postings, few employers, no fresh or long-open surge) and at most 1 skill in over 40% of postings. **Competitive** otherwise. The LLM only writes the one-line reason.
 
 | Confidence | General insight | Salary insight | Skills insight |
 |---|---|---|---|
@@ -45,7 +47,7 @@ START -> intake --(clear?)--> ask_user [pause] -> back to intake (at most 2 roun
 Requires Python 3.10+.
 
 ```bash
-git clone <this repo> && cd talent-market-scout
+git clone https://github.com/lavkesh1709/talent-market-scout.git && cd talent-market-scout
 python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"          # add ,ui for the optional web UI: pip install -e ".[dev,ui]"
@@ -61,6 +63,7 @@ cp .env.example .env   # then fill in the keys below
 | `LLM_MIN_INTERVAL_SECONDS` | Gap between LLM calls; raise it (e.g. `6`) on a free tier with per-minute limits |
 | `ADZUNA_CACHE` | `1` (default) caches Adzuna responses in `.cache/adzuna/` |
 | `MAX_ADZUNA_CALLS_PER_RUN` | Live Adzuna calls allowed per run (default 12) |
+| `APP_PASSWORD` | Web UI only: set it to require a password (used by the deployed app); leave it unset locally |
 
 A missing or invalid setting stops the program at startup with a one-line message.
 
@@ -109,7 +112,7 @@ What protects the quotas on a public link: `APP_PASSWORD` turns on a password sc
 
 ```bash
 pytest                                # 371 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
-                                      # (the 12 web-UI tests are skipped if streamlit is not installed)
+                                      # (the 14 web-UI tests are skipped if streamlit is not installed)
 python scripts/run_matrix.py          # LIVE: 18 varied requests with scripted answers -> docs/run_matrix_results.md
 python scripts/make_samples.py        # LIVE: regenerates samples/ (add 1 or 2 to redo one sample)
 ```
@@ -121,11 +124,11 @@ The last run matrix (2026-12-14) passed 18 of 18, using 260 LLM calls and 45 liv
 DESIGN.md section 11 lists 24 cases; each has a test or a run-matrix case. The main ones:
 
 - **More than 200 postings:** analysed in batches of 25 (always batched). Above 400, a fixed-seed sample is taken and noted.
-- **Niche roles or small locations:** the search broadens at most twice. Level 1 uses looser titles and a doubled date window; level 2 widens to the whole country. After that the agent continues with what it has, marks everything Low confidence and says so. With zero relevant postings it returns an `insufficient_data` brief.
+- **Niche roles or small locations:** the search broadens at most twice. Level 1 uses looser titles and a doubled date window; level 2 widens a city or region to the whole country (or, if the search is already country-wide, removes the date limit). After that the agent continues with what it has, marks everything Low confidence and says so. With zero relevant postings it returns an `insufficient_data` brief.
 - **Vague requests or answers:** the agent asks again, at most 2 rounds, then applies defaults and records them. It never replaces an unsupported country with one the user did not name.
 - **Years of experience in the request** ("Data Analyst, Bangalore, 1 year experience"): intake sets the seniority (up to 2 years junior, 3 to 5 mid-level, 6 or more senior).
 - **Salary data:** a range counts as its midpoint, and all figures are annual. Adzuna has no salary-period field, yet about 1.4% of real salaries in our data are clearly hourly, daily or monthly (for example GBP 14, GBP 350, INR 5,000). Anything below a per-currency floor that no full-time annual salary could fall under (e.g. 8,000 GBP, 100,000 INR) is left out and counted, never converted by guesswork. This runs before outlier removal, so a role paid mostly by the hour cannot report "13 GBP a year". Outliers (below 0.2× or above 5× the median) are dropped, Adzuna's predicted salaries are excluded and counted, and "no salary disclosed" is stated plainly.
-- **API problems:** 429s, timeouts and 5xx errors are retried with backoff. Errors reach the model as text. A dead or exhausted API ends with an `insufficient_data` brief that names the cause. On the LLM side, malformed output is retried once, then the fallback model answers.
+- **API problems:** 429s, timeouts and 5xx errors are retried with backoff. Errors reach the model as text. A dead or exhausted API ends with an `insufficient_data` brief that names the cause. On the LLM side, malformed output is retried once, then the fallback model answers; if both models fail, the run stops with a one-line reason (for example a used-up daily quota or an overloaded model), never a stack trace.
 
 ## Known limitations
 
@@ -144,7 +147,7 @@ DESIGN.md section 11 lists 24 cases; each has a test or a run-matrix case. The m
 - **Temperature with Gemini 3+:** the code passes `temperature=0` so that other providers stay deterministic. Gemini 3+ ignores it and warns on every call, so [llm.py](src/talent_scout/llm.py) hides exactly that one warning.
 - **One retry layer:** the providers' own retries are turned off, and `llm.py` retries rate limits, server errors and network errors (4 attempts, exponential backoff). A persistent rate limit ends with "LLM quota exhausted; try later or switch LLM_MODEL".
 - **Fallback model:** a structured answer that fails validation is retried once, with the parsing error sent back to the model. If it fails again, `LLM_FALLBACK_MODEL` answers, and it also takes over when the provider gives up. After a setup error (bad key, unknown model) or a used-up daily quota, the main model is skipped for the rest of the run.
-- **Free-tier daily quota:** Gemini's free tier has a daily request limit **per model**, and the limits differ a lot. Measured on our key: `gemini-3.5-flash-lite` 500 a day, `gemini-3.5-flash` only 20 a day (about two runs). A run uses about 10 to 16 requests. A daily-limit 429 is not retried (it resets in hours, and the message says roughly when), and the fallback model takes over for the rest of the run. Recommended: `LLM_FALLBACK_MODEL=google_genai:gemini-3.1-flash-lite` (same key, its own quota). Verified live with the main model out of quota: the brief passed on the first attempt. Per-minute 429s are still retried with backoff. Gemini also answers **503 "high demand"** for minutes at a time (seen live on `gemini-3.5-flash`); after 4 attempts the run stops with a message naming the overload, so choose a fallback that is a different model from the main one.
+- **Free-tier daily quota:** Gemini's free tier has a daily request limit **per model**, and the limits differ a lot. Measured on our key: `gemini-3.5-flash-lite` 500 a day, `gemini-3.5-flash` only 20 a day (about two runs). A run uses about 7 to 20 requests. A daily-limit 429 is not retried (it resets in hours, and the message says roughly when), and the fallback model takes over for the rest of the run. Recommended: `LLM_FALLBACK_MODEL=google_genai:gemini-3.1-flash-lite` (same key, its own quota). Verified live with the main model out of quota: the brief passed on the first attempt. Per-minute 429s are still retried with backoff. Gemini also answers **503 "high demand"** for minutes at a time (seen live on `gemini-3.5-flash`); after 4 attempts the run stops with a message naming the overload, so choose a fallback that is a different model from the main one.
 
 ## Differences from DESIGN.md
 
@@ -163,6 +166,6 @@ DESIGN.md section 11 lists 24 cases; each has a test or a run-matrix case. The m
 - Relevance always keeps titles that are plainly the requested role, whatever the LLM answers, and is judged against the user's role only, never against titles added by broadening.
 - Extra A is switched on by `build_graph(review_plan=True)`, as the CLI does. Approval is sent as the string `"approved"`: in LangGraph 1.2, `Command(resume=None)` counts as no answer.
 - Extra B also falls back on provider failures, not only on malformed output (edge case 23).
-- Extra C, a local Streamlit web UI, was agreed after M11 (DESIGN.md 1.4); it reuses the graph unchanged and is an optional install.
+- Extra C, a Streamlit web UI, was agreed after M11 (DESIGN.md 1.4); it reuses the graph unchanged and is an optional install. It was later deployed on Streamlit Community Cloud (password-protected).
 - The test network guard allows loopback connections only, because asyncio on Windows (used by Streamlit's test harness) opens an internal socket pair over 127.0.0.1. Every outside connection is still refused.
-- Not built, by design (DESIGN.md 1.5): deployment and long-term memory with `Store`. Parallel analysis with `Send` was added after M12 (D12).
+- Not built: long-term memory with `Store` (the stretch goal). Parallel analysis with `Send` (D12) and the deployment were added after M12.
