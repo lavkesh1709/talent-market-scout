@@ -30,6 +30,7 @@ Verified on 2026-12-13 with **5 live calls** (budget: 6). The raw responses are 
 - **`description` is a snippet:** at most 500 characters, always ending in `…`. No HTML was seen in the 150 results, but the mapper still strips tags.
 - **Duplicates:** 1 of 100 India postings repeated (company, title, location) under a different id. This supports the dedupe rule in DESIGN.md 5.5.
 - **`redirect_url` contains our app id** (`utm_source=<app_id>`). The mapper drops the query string from `Job.url`, and fixtures are redacted.
+- **Links still work without the query string** (checked in a browser on 2026-12-14: `https://www.adzuna.in/details/5983734064` opens the full ad). Scripted requests to these pages get `403`, which is bot protection on the website, not a broken link. The briefs use these links as evidence.
 
 ## Countries
 The `UNSUPPORTED_COUNTRY` error lists the supported codes: **at, au, be, br, ca, ch, de, es, fr, gb, in, it, mx, nl, nz, pl, sg, us, za**. This matches `config.SUPPORTED_COUNTRIES`. The client rejects other codes before any call.
