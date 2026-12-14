@@ -30,7 +30,7 @@ The run pauses in two small nodes whose first statement is `interrupt()`, so res
 
 A `MemorySaver` checkpointer stores the state, and `Command(resume=...)` on the same `thread_id` continues the run. The CLI and the deployed Streamlit app drive the graph the same way. Questions, answers and the plan decision appear in the brief's run notes.
 
-## Failure modes (honest)
+## Failure modes
 
 - **Skills are under-counted.** Adzuna returns ~500-character snippets: SQL appeared in only 6 of 62 Bangalore analyst snippets. Skill shares are lower bounds, capped at Medium confidence.
 - **Pay data is thin.** Few Indian postings state pay, and most US figures are Adzuna estimates, which I exclude. Salary findings are often Low confidence.
