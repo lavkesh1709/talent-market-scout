@@ -70,3 +70,16 @@ After the default search window changed from 30 to 60 days (so time-to-hire can 
 | 5 | very generic role | Manager, London | yes | ok | 124 | 29 | Competitive | 0 | 1 | 1 | 16 | 4 | 71 | PASS |
 | 6 | hourly-paid role | Warehouse Operative, Birmingham, UK | no | ok | 44 | 36 | Competitive | 0 | 1 | 1 | 11 | 6 | 29 | PASS |
 
+
+## Live re-check after the intensive tests (2026-12-14)
+
+Pauses, vague answers, broadening, an unsupported country and the budget check, run live. The main model's daily quota ran out during this run, so the fallback model (gemini-3.1-flash-lite) answered most requests: all 5 still passed.
+
+| # | Case | Request | Paused | Status | Relevant | Salaries | Outlook | Broaden | Brief attempts | Warnings | LLM | Adzuna | Time (s) | Result |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | ambiguous role | Engineer, Texas | yes | ok | 145 | 16 | Competitive | 0 | 1 | 1 | 15 | 1 | 24 | PASS |
+| 2 | unsupported country | Data Analyst, Lagos | yes | insufficient_data | 0 | 0 | - | 0 | 0 | 2 | 4 | 0 | 17 | PASS |
+| 3 | vague answers | Engineer, Texas | yes | ok | 79 | 6 | Competitive | 0 | 1 | 1 | 13 | 0 | 19 | PASS |
+| 4 | very niche, broaden | Underwater Welder, Pune | no | insufficient_data | 0 | 0 | - | 2 | 0 | 1 | 12 | 10 | 37 | PASS |
+| 5 | budget and experience | Data Analyst, Bangalore, 1 year experience, 12 LPA CTC | no | ok | 31 | 3 | Competitive | 0 | 1 | 1 | 10 | 1 | 25 | PASS |
+
