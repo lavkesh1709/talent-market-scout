@@ -4,7 +4,7 @@ A human-in-the-loop agent, built with LangGraph and LangChain, that turns a hiri
 
 If the request is unclear ("Engineer, Texas"), the agent pauses and asks 1 to 3 questions, then resumes on the same thread. It also pauses to let you approve or edit the search plan before it fetches anything. Run it from the terminal or in a small web UI. The brief is saved as JSON and Markdown. Every number in it is computed in code from the postings, and a validator rejects any number in the text that is not in that data.
 
-**Live demo:** [https://talent-market-scout-fjlyhstalz3b7nmd9qvhgv.streamlit.app/](https://talent-market-scout-fjlyhstalz3b7nmd9qvhgv.streamlit.app/) (password-protected to protect the API quotas; the password is in the submission email) · Samples: [clear request](samples/clear_data_analyst_bangalore/brief.md) · [ambiguous request](samples/ambiguous_engineer_texas/brief.md) · Full design: [DESIGN.md](DESIGN.md) · Write-up: [docs/writeup.md](docs/writeup.md)
+**Live demo:** [https://talent-market-scout-fjlyhstalz3b7nmd9qvhgv.streamlit.app/](https://talent-market-scout-fjlyhstalz3b7nmd9qvhgv.streamlit.app/) (open to anyone with the link, no sign-in; it runs on free-tier API quotas, so it can be briefly unavailable when they run out) · Samples: [clear request](samples/clear_data_analyst_bangalore/brief.md) · [ambiguous request](samples/ambiguous_engineer_texas/brief.md) · Full design: [DESIGN.md](DESIGN.md) · Write-up: [docs/writeup.md](docs/writeup.md)
 
 ## Architecture
 
@@ -63,7 +63,7 @@ cp .env.example .env   # then fill in the keys below
 | `LLM_MIN_INTERVAL_SECONDS` | Gap between LLM calls; raise it (e.g. `6`) on a free tier with per-minute limits |
 | `ADZUNA_CACHE` | `1` (default) caches Adzuna responses in `.cache/adzuna/` |
 | `MAX_ADZUNA_CALLS_PER_RUN` | Live Adzuna calls allowed per run (default 12) |
-| `APP_PASSWORD` | Web UI only: set it to require a password (used by the deployed app); leave it unset locally |
+| `APP_PASSWORD` | Web UI only, optional: set it to add a password screen and a limit of 3 runs per visit |
 
 A missing or invalid setting stops the program at startup with a one-line message.
 
@@ -102,11 +102,11 @@ The app is deployed from this public repo on [Streamlit Community Cloud](https:/
    GOOGLE_API_KEY = "..."
    LLM_MODEL = "google_genai:gemini-3.5-flash-lite"
    LLM_FALLBACK_MODEL = "google_genai:gemini-3.1-flash-lite"
-   APP_PASSWORD = "choose-a-password"
+   # APP_PASSWORD = "choose-a-password"   # optional: password screen and 3 runs per visit
    ```
 4. Deploy. Community Cloud installs from [requirements.txt](requirements.txt) (`.[ui]`: this package plus Streamlit).
 
-What protects the quotas on a public link: `APP_PASSWORD` turns on a password screen, each visit may start 3 runs, and only one run is in progress at a time (the LLM gateway and Adzuna client are shared by the server process). Limits: Community Cloud apps sleep when unused (the first visit wakes them in under a minute), the Adzuna cache and saved briefs are lost when the app restarts, and the run limit resets when a visitor reloads the page, so the password is the real protection.
+The live demo runs without a password, so reviewers can open it directly. Only one run is in progress at a time (the LLM gateway and Adzuna client are shared by the server process), and repeated searches are served from the Adzuna cache. Anyone with the link can still start runs and spend the free-tier quotas; setting `APP_PASSWORD` in the Secrets adds a password screen and a limit of 3 runs per visit. Limits: Community Cloud apps sleep when unused (the first visit wakes them in under a minute), and the Adzuna cache and saved briefs are lost when the app restarts.
 
 ## Tests
 
@@ -166,6 +166,6 @@ DESIGN.md section 11 lists 24 cases; each has a test or a run-matrix case. The m
 - Relevance always keeps titles that are plainly the requested role, whatever the LLM answers, and is judged against the user's role only, never against titles added by broadening.
 - Extra A is switched on by `build_graph(review_plan=True)`, as the CLI does. Approval is sent as the string `"approved"`: in LangGraph 1.2, `Command(resume=None)` counts as no answer.
 - Extra B also falls back on provider failures, not only on malformed output (edge case 23).
-- Extra C, a Streamlit web UI, was agreed after M11 (DESIGN.md 1.4); it reuses the graph unchanged and is an optional install. It was later deployed on Streamlit Community Cloud (password-protected).
+- Extra C, a Streamlit web UI, was agreed after M11 (DESIGN.md 1.4); it reuses the graph unchanged and is an optional install. It was later deployed on Streamlit Community Cloud, open without a password.
 - The test network guard allows loopback connections only, because asyncio on Windows (used by Streamlit's test harness) opens an internal socket pair over 127.0.0.1. Every outside connection is still refused.
 - Not built: long-term memory with `Store` (the stretch goal). Parallel analysis with `Send` (D12) and the deployment were added after M12.
