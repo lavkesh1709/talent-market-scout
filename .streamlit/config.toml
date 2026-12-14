@@ -1,0 +1,10 @@
+# Streamlit settings for app.py (read automatically by `streamlit run app.py` from this folder).
+
+[server]
+# Local, single-user tool: only this computer can open the app. Without this, Streamlit also listens on the
+# local network, so anyone on the same Wi-Fi could use it and spend the Gemini and Adzuna quota.
+address = "localhost"
+
+[browser]
+# Do not send usage statistics to Streamlit.
+gatherUsageStats = false

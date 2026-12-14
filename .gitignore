@@ -21,3 +21,6 @@ smoke_test.py
 
 # assignment brief: private, not part of the public repo
 Joveo_Talent_Agent_Assessment.pdf
+
+# Streamlit secrets, if ever used: keys never go into git
+.streamlit/secrets.toml

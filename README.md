@@ -81,7 +81,7 @@ pip install -e ".[ui]"
 streamlit run app.py
 ```
 
-[app.py](app.py) is a second front end over the same graph: a request box, the clarifying questions as a form, the search plan as editable fields (approve as is, or change the titles, location or date window), then the brief with JSON and Markdown downloads and the agent's log. Each click resumes the paused graph on the same `thread_id`, exactly like the CLI. It is a local, single-user tool; it is not deployed.
+[app.py](app.py) is a second front end over the same graph: a request box, the clarifying questions as a form, the search plan as editable fields (approve as is, or change the titles, location or date window), then the brief with JSON and Markdown downloads and the agent's log. Each click resumes the paused graph on the same `thread_id`, exactly like the CLI. It is a local, single-user tool; it is not deployed. [.streamlit/config.toml](.streamlit/config.toml) makes it listen on `localhost` only, so other devices on your network cannot open it and spend your API quota.
 
 ## Tests
 
