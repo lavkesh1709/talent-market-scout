@@ -121,3 +121,31 @@ def test_a_swap_the_user_asked_for_is_kept() -> None:
     assert keep_unsupported_country(lagos, None, []) is lagos
     pune = HiringRequest(role="Data Analyst", location_text="Pune", country_code="in")
     assert keep_unsupported_country(pune, HiringRequest(role="Data Analyst", country_code="gb"), []) is pune
+
+
+# ---------- near-duplicate questions (live run: Lagos asked the same thing twice) ----------
+
+
+def test_the_models_own_country_question_is_dropped_when_code_asks_it() -> None:
+    from talent_scout.models import HiringRequest
+
+    lagos = intake_result(clear=False, questions=[
+        "Adzuna does not support Nigeria (Lagos). Which supported country would you like to search instead, "
+        "e.g. United Kingdom, United States or India?"])
+    lagos.request = HiringRequest(role="Data Analyst", location_text="Lagos", country_code="ng")
+    out = apply_intake_rules(lagos, final_round=False)
+    assert len(out.questions) == 1 and out.questions[0].startswith("Job data for Lagos is not available.")
+
+
+def test_near_duplicates_keep_the_more_detailed_question() -> None:
+    qs = ["Which city?", "Which kind of engineer do you mean, e.g. software or civil?",
+          "Which city do you mean, e.g. Austin, Houston or Dallas?"]
+    out = apply_intake_rules(intake_result(clear=False, questions=qs), final_round=False)
+    assert out.questions == ["Which city do you mean, e.g. Austin, Houston or Dallas?",
+                             "Which kind of engineer do you mean, e.g. software or civil?"]
+
+
+def test_different_questions_are_all_kept() -> None:
+    qs = ["Which kind of engineer do you mean, e.g. software, civil, mechanical or electrical?",
+          "Should I search the whole of Texas or one city, e.g. Austin, Houston or Dallas?"]
+    assert apply_intake_rules(intake_result(clear=False, questions=qs), final_round=False).questions == qs

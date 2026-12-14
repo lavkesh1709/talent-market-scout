@@ -90,6 +90,9 @@ def apply_intake_rules(result: IntakeResult, final_round: bool) -> IntakeResult:
         questions = []
     else:
         if request.country_code and not supported:
+            # Code asks this one itself, so the model's own version of it is dropped (live run: Lagos got
+            # "Job data for Lagos is not available..." and "Adzuna does not support Nigeria..." together).
+            questions = [q for q in questions if not asks_about_country(q)]
             questions.insert(0, unsupported_country_question(request.location_text))
         if not questions:
             questions = ["Which job role and which city or country should I search? E.g. 'Data Analyst in Pune, India'."]
@@ -116,11 +119,38 @@ def unsupported_country_message(location: str | None, country: str | None) -> st
     return f"Job data for {where} is not available: Adzuna covers only {supported}."
 
 
+def asks_about_country(question: str) -> bool:
+    """True for a question about which (supported) country to search."""
+    text = question.lower()
+    return "countr" in text or "support" in text or "not available" in text
+
+
+# Words that carry no topic, left out when comparing questions.
+_FILLER = {"a", "an", "the", "do", "does", "you", "your", "i", "should", "would", "could", "like", "to", "for",
+           "in", "of", "or", "and", "is", "are", "me", "mean", "please", "e", "g", "eg", "which", "what", "want"}
+
+
+def topic_words(question: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]+", question.lower()) if w not in _FILLER}
+
+
+def near_duplicates(a: str, b: str) -> bool:
+    """Two questions about the same thing: at least 80% of the shorter one's topic words are in the other
+    ("Which city?" and "Which city do you mean, e.g. Austin or Dallas?")."""
+    wa, wb = topic_words(a), topic_words(b)
+    if not wa or not wb:
+        return a.strip().lower() == b.strip().lower()
+    return len(wa & wb) / min(len(wa), len(wb)) >= 0.8
+
+
 def _dedupe(items: list[str]) -> list[str]:
-    seen: set[str] = set()
+    """Drop repeated and near-duplicate questions; of two near-duplicates, keep the more detailed one
+    in the place of the first."""
     unique: list[str] = []
     for item in items:
-        if item.lower() not in seen:
-            seen.add(item.lower())
+        match = next((i for i, kept in enumerate(unique) if near_duplicates(kept, item)), None)
+        if match is None:
             unique.append(item)
+        elif len(topic_words(item)) > len(topic_words(unique[match])):
+            unique[match] = item
     return unique
