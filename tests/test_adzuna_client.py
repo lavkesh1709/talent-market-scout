@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import socket
+
 import httpx
 import pytest
 from tenacity import wait_none
@@ -146,3 +148,5 @@ def test_call_cap_also_bounds_retries(tmp_path: Path) -> None:
 def test_tests_cannot_reach_the_network() -> None:
     with pytest.raises(RuntimeError, match="disabled in tests"):
         httpx.get("https://api.adzuna.com/v1/api/jobs/gb/search/1")
+    with pytest.raises(RuntimeError, match="disabled in tests"):  # raw sockets to the outside too
+        socket.socket().connect(("8.8.8.8", 53))

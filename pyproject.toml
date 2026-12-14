@@ -21,6 +21,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+ui = ["streamlit>=1.40"]  # Extra C: optional web UI (app.py)
 
 [tool.setuptools.packages.find]
 where = ["src"]

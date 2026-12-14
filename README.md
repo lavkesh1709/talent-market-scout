@@ -2,7 +2,7 @@
 
 A human-in-the-loop agent, built with LangGraph and LangChain, that turns a hiring request such as "Data Analyst, Bangalore" into a short market brief from real Adzuna job postings. The brief covers how many jobs are open, what they pay, which skills employers ask for, and how hard the role will be to fill.
 
-If the request is unclear ("Engineer, Texas"), the agent pauses and asks 1 to 3 questions, then resumes on the same thread. It also pauses to let you approve or edit the search plan before it fetches anything. The brief is saved as JSON and Markdown. Every number in it is computed in code from the postings, and a validator rejects any number in the text that is not in that data.
+If the request is unclear ("Engineer, Texas"), the agent pauses and asks 1 to 3 questions, then resumes on the same thread. It also pauses to let you approve or edit the search plan before it fetches anything. Run it from the terminal or in a small web UI. The brief is saved as JSON and Markdown. Every number in it is computed in code from the postings, and a validator rejects any number in the text that is not in that data.
 
 Samples: [clear request](samples/clear_data_analyst_bangalore/brief.md) · [ambiguous request](samples/ambiguous_engineer_texas/brief.md) · Full design: [DESIGN.md](DESIGN.md) · Write-up: [docs/writeup.md](docs/writeup.md)
 
@@ -45,7 +45,7 @@ Requires Python 3.10+.
 git clone <this repo> && cd talent-market-scout
 python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev]"          # add ,ui for the optional web UI: pip install -e ".[dev,ui]"
 cp .env.example .env   # then fill in the keys below
 ```
 
@@ -74,12 +74,22 @@ python run.py "Engineer, Texas"           # ambiguous: the agent asks, you answe
 
 A typical run takes 20 to 110 seconds and makes 7 to 20 LLM calls.
 
+### Web UI (optional)
+
+```bash
+pip install -e ".[ui]"
+streamlit run app.py
+```
+
+[app.py](app.py) is a second front end over the same graph: a request box, the clarifying questions as a form, the search plan as editable fields (approve as is, or change the titles, location or date window), then the brief with JSON and Markdown downloads and the agent's log. Each click resumes the paused graph on the same `thread_id`, exactly like the CLI. It is a local, single-user tool; it is not deployed.
+
 ## Tests
 
 ```bash
-pytest                                # 282 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
+pytest                                # 288 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
+                                      # (the 5 web-UI tests are skipped if streamlit is not installed)
 python scripts/run_matrix.py          # LIVE: 11 varied requests with scripted answers -> docs/run_matrix_results.md
-python scripts/make_samples.py        # LIVE: regenerates samples/
+python scripts/make_samples.py        # LIVE: regenerates samples/ (add 1 or 2 to redo one sample)
 ```
 
 The last run matrix passed 11 of 11. It covered a clear request, an ambiguous role, an ambiguous location, a non-US city, typos, a one-word role, a niche role, a generic role, an unsupported country, a remote-only role and a non-English request. Each case took 16 to 107 seconds.
@@ -125,4 +135,6 @@ DESIGN.md section 11 lists 24 cases; each has a test or a run-matrix case. The m
 - Relevance always keeps titles that are plainly the requested role, whatever the LLM answers, and is judged against the user's role only, never against titles added by broadening.
 - Extra A is switched on by `build_graph(review_plan=True)`, as the CLI does. Approval is sent as the string `"approved"`: in LangGraph 1.2, `Command(resume=None)` counts as no answer.
 - Extra B also falls back on provider failures, not only on malformed output (edge case 23).
-- Not built, by design (DESIGN.md 1.5): web UI, deployment, parallel analysis with `Send`, and long-term memory with `Store`.
+- Extra C, a local Streamlit web UI, was agreed after M11 (DESIGN.md 1.4); it reuses the graph unchanged and is an optional install.
+- The test network guard allows loopback connections only, because asyncio on Windows (used by Streamlit's test harness) opens an internal socket pair over 127.0.0.1. Every outside connection is still refused.
+- Not built, by design (DESIGN.md 1.5): deployment, parallel analysis with `Send`, and long-term memory with `Store`.

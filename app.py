@@ -1,0 +1,156 @@
+"""Minimal web UI (Extra C): the same agent as run.py, in the browser.
+
+Usage:  pip install -e ".[ui]"   then   streamlit run app.py
+
+How the pauses work here: Streamlit re-runs this script on every click, so the compiled graph
+(with its MemorySaver checkpointer) and the thread_id live in st.session_state. Each click
+calls graph.invoke(...) once: the first with the request, later ones with Command(resume=...)
+on the SAME thread_id, exactly like the CLI loop in run.py. No agent code is UI-specific.
+
+Single-user local tool: the LLM gateway and Adzuna client are process-wide, like in the CLI.
+"""
+
+import contextlib
+import io
+import uuid
+
+import streamlit as st
+from langgraph.types import Command
+
+from talent_scout import config
+from talent_scout.config import ConfigError, Settings, load_settings
+from talent_scout.graph import build_graph
+from talent_scout.llm import LLMError, gateway_from_settings, set_gateway
+from talent_scout.nodes.approve import APPROVED
+from talent_scout.tools import adzuna_tool
+
+
+# ---------- glue between the forms and the graph (pure, unit-tested) ----------
+
+
+def plan_reply(plan: dict, titles: str, where: str, max_days_old: int) -> dict | str:
+    """Resume value for the plan pause: only the fields the user changed, or APPROVED."""
+    edits: dict = {}
+    new_titles = [t.strip().lower() for t in titles.split(",") if t.strip()]
+    if new_titles and new_titles != plan["titles"]:
+        edits["titles"] = new_titles
+    if where.strip() != plan["where"]:
+        edits["where"] = where.strip()
+    if max_days_old != (plan["max_days_old"] or 0):
+        edits["max_days_old"] = max_days_old  # 0 means no date limit
+    return edits or APPROVED  # LangGraph reads an empty dict as a map of interrupt ids, so never send {}
+
+
+# ---------- running the graph ----------
+
+
+def start(request: str, settings: Settings) -> None:
+    s = st.session_state
+    set_gateway(gateway_from_settings(settings))  # fresh LLM call counter for this run
+    adzuna_tool.close_client()  # fresh Adzuna call counter for this run
+    s.config = {"configurable": {"thread_id": str(uuid.uuid4())}}
+    s.log, s.error, s.result = "", None, None
+    advance({"raw_request": request})
+
+
+def advance(value: object) -> None:
+    """One graph step: run until the next pause or the end; keep the node status lines as a log."""
+    s = st.session_state
+    log = io.StringIO()
+    try:
+        with st.spinner("The agent is working (20 seconds to 2 minutes)..."), contextlib.redirect_stdout(log):
+            s.result = s.graph.invoke(value, s.config)
+    except LLMError as exc:  # quota or provider problem: a clear message, never a stack trace
+        s.error = str(exc)
+    s.log += log.getvalue()
+    if s.error or "__interrupt__" not in (s.result or {}):
+        adzuna_tool.close_client()
+
+
+def reset() -> None:
+    for key in ("result", "error", "log", "config"):
+        st.session_state.pop(key, None)
+
+
+# ---------- screens ----------
+
+
+def request_screen(settings: Settings) -> None:
+    st.write("Enter a role and a location. The agent asks if anything is unclear, shows you its search plan, "
+             "then builds a market brief from real Adzuna postings.")
+    with st.form("request"):
+        text = st.text_input("Hiring request", placeholder="Data Analyst, Bangalore")
+        if st.form_submit_button("Start") and text.strip():
+            start(text.strip(), settings)
+            st.rerun()
+
+
+def questions_screen(payload: dict) -> None:
+    st.subheader(f"A few questions (round {payload['round']} of {config.MAX_CLARIFY_ROUNDS})")
+    with st.form(f"questions-{payload['round']}"):
+        answers = [st.text_input(q, key=f"answer-{payload['round']}-{i}") for i, q in enumerate(payload["questions"])]
+        st.caption("Leave an answer empty to let the agent choose a sensible default.")
+        if st.form_submit_button("Send answers"):
+            advance(Command(resume=answers))
+            st.rerun()
+
+
+def plan_screen(plan: dict) -> None:
+    st.subheader("Search plan")
+    st.write(f"Country: **{config.COUNTRY_NAMES.get(plan['country'], plan['country'])}**. "
+             "Approve the plan as it is, or change any field before the search starts.")
+    with st.form("plan"):
+        titles = st.text_input("Job titles to search (comma-separated)", ", ".join(plan["titles"]))
+        where = st.text_input("Location (empty = the whole country)", plan["where"])
+        days = st.number_input("Only postings from the last N days (0 = no limit)", min_value=0, step=1,
+                               value=plan["max_days_old"] or 0)
+        if st.form_submit_button("Run the search"):
+            advance(Command(resume=plan_reply(plan, titles, where, int(days))))
+            st.rerun()
+
+
+def brief_screen(result: dict) -> None:
+    brief = result["final_brief"]
+    st.markdown(result["markdown"])
+    left, right = st.columns(2)
+    left.download_button("Download brief.json", brief.model_dump_json(indent=2), file_name="brief.json")
+    right.download_button("Download brief.md", result["markdown"], file_name="brief.md")
+
+
+def main() -> None:
+    st.set_page_config(page_title="Talent Market Scout", page_icon=":mag:")
+    st.title("Talent Market Scout")
+    try:
+        settings = load_settings()
+    except ConfigError as exc:  # same fail-fast check as the CLI
+        st.error(f"Configuration error: {exc}")
+        st.stop()
+
+    s = st.session_state
+    if "graph" not in s:
+        s.graph = build_graph(review_plan=True)  # one checkpointer per browser session
+
+    result, error = s.get("result"), s.get("error")
+    if error:
+        st.error(f"Stopped: {error}")
+    elif result is None:
+        request_screen(settings)
+    elif "__interrupt__" in result:
+        payload = result["__interrupt__"][0].value
+        if "plan" in payload:
+            plan_screen(payload["plan"])
+        else:
+            questions_screen(payload)
+    else:
+        brief_screen(result)
+
+    if result is not None or error:
+        if st.button("New request"):
+            reset()
+            st.rerun()
+        with st.expander("Agent log"):
+            st.code(s.get("log") or "(nothing yet)", language=None)
+
+
+if __name__ == "__main__":  # `streamlit run app.py` runs the script as __main__; tests import plan_reply
+    main()

@@ -1,6 +1,7 @@
 """Generate samples/ (deliverable 2): one clear and one ambiguous request, run live end to end.
 
-Usage:  python scripts/make_samples.py
+Usage:  python scripts/make_samples.py            (both samples)
+        python scripts/make_samples.py 2          (only sample 2, e.g. after an LLM quota stop)
 
 Each sample folder gets brief.json, brief.md and questions.json (every pause: the questions or
 the search plan shown, and the scripted answer given). Live calls: real LLM, Adzuna through the cache.
@@ -15,7 +16,7 @@ sys.path.insert(0, str(ROOT))  # so `run` (run.py) imports when started from scr
 
 from run import run  # noqa: E402
 from talent_scout.config import load_settings  # noqa: E402
-from talent_scout.llm import gateway_from_settings, set_gateway  # noqa: E402
+from talent_scout.llm import LLMError, gateway_from_settings, set_gateway  # noqa: E402
 from talent_scout.nodes.approve import APPROVED  # noqa: E402
 from talent_scout.tools import adzuna_tool  # noqa: E402
 
@@ -55,12 +56,17 @@ def make_sample(folder: str, request: str, answers: list[str]) -> None:
     print(f"  saved {out.relative_to(ROOT)} (status {result['final_brief'].status})")
 
 
-def main() -> int:
-    for folder, request, answers in SAMPLES:
+def main(argv: list[str]) -> int:
+    chosen = [SAMPLES[int(n) - 1] for n in argv] if argv else SAMPLES
+    for folder, request, answers in chosen:
         print(f"Sample: {request}")
-        make_sample(folder, request, answers)
+        try:
+            make_sample(folder, request, answers)
+        except LLMError as exc:  # e.g. quota: stop cleanly; the existing sample files are left untouched
+            print(f"  stopped: {exc}", file=sys.stderr)
+            return 2
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

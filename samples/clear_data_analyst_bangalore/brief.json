@@ -2,13 +2,13 @@
   "status": "ok",
   "role": "Data Analyst",
   "location": "Bangalore",
-  "summary": "There is a moderate level of demand with 51 relevant postings identified. Pay is rarely disclosed in these postings, appearing in only 10% of them. The main takeaway is that SQL is the leading skill found in 8% of postings.",
+  "summary": "There are 49 relevant job postings found for this search. Pay is rarely disclosed with only 5 postings showing salary information. The main takeaway is that SQL is the most requested skill in this market.",
   "insights": [
     {
-      "statement": "The search yielded 51 relevant postings from 140 unique postings.",
+      "statement": "There are 49 relevant job postings currently available in this market.",
       "metric_ref": "volume",
-      "confidence": "High",
-      "n_postings": 51,
+      "confidence": "Medium",
+      "n_postings": 49,
       "evidence_ids": [
         "5983734064",
         "5969568911",
@@ -16,10 +16,10 @@
       ]
     },
     {
-      "statement": "A total of 67% of postings were posted in the last 14 days.",
+      "statement": "A total of 69% of postings were posted in the last 14 days.",
       "metric_ref": "recency",
-      "confidence": "High",
-      "n_postings": 51,
+      "confidence": "Medium",
+      "n_postings": 49,
       "evidence_ids": [
         "6002220974",
         "6001461608",
@@ -29,8 +29,8 @@
     {
       "statement": "The top 5 employers account for 20% of the market share.",
       "metric_ref": "employers",
-      "confidence": "High",
-      "n_postings": 51,
+      "confidence": "Medium",
+      "n_postings": 49,
       "evidence_ids": [
         "5969568911",
         "5988869393",
@@ -38,7 +38,7 @@
       ]
     },
     {
-      "statement": "Because salary.n_disclosed is 5, pay is rarely disclosed in these postings.",
+      "statement": "Pay is rarely disclosed in these postings, with only 5 salaries available.",
       "metric_ref": "salary",
       "confidence": "Low",
       "n_postings": 5,
@@ -49,10 +49,10 @@
       ]
     },
     {
-      "statement": "SQL is the most common skill, appearing in 8% of postings.",
+      "statement": "SQL appears in 8% of the postings as the leading skill.",
       "metric_ref": "skills",
       "confidence": "Medium",
-      "n_postings": 51,
+      "n_postings": 49,
       "evidence_ids": [
         "5983734064",
         "6000805227",
@@ -60,10 +60,10 @@
       ]
     },
     {
-      "statement": "Pay transparency is low with only 10% of postings disclosing salary.",
+      "statement": "Only 10% of the postings disclose pay information.",
       "metric_ref": "pay_transparency",
-      "confidence": "High",
-      "n_postings": 51,
+      "confidence": "Medium",
+      "n_postings": 49,
       "evidence_ids": [
         "5987233012",
         "5997996462",
@@ -88,12 +88,12 @@
   },
   "hiring_outlook": {
     "label": "Competitive",
-    "reason": "Based on posting data only, the top 5 employer share is 20% and older postings represent 2%."
+    "reason": "Based on posting data only, the relevant postings total 49 with a top 5 employer share of 20%."
   },
   "stats": {
     "n_found": 150,
     "n_unique": 140,
-    "n_relevant": 51,
+    "n_relevant": 49,
     "top_employers": [
       [
         "Eurofins GSC IT DC",
@@ -116,10 +116,10 @@
         1
       ]
     ],
-    "employer_concentration_top5": 0.196,
-    "median_age_days": 10.3,
-    "share_posted_last_14d": 0.667,
-    "share_older_30d": 0.02,
+    "employer_concentration_top5": 0.204,
+    "median_age_days": 10.5,
+    "share_posted_last_14d": 0.694,
+    "share_older_30d": 0.061,
     "n_undated": 0,
     "top_titles": [
       [
@@ -173,24 +173,24 @@
       "n_dropped_outliers": 0,
       "n_predicted_excluded": 0,
       "n_not_annual": 0,
-      "disclosure_share": 0.098
+      "disclosure_share": 0.102
     }
   },
   "skill_counts": [
     {
       "skill": "SQL",
       "count": 4,
-      "share": 0.078
+      "share": 0.082
     },
     {
       "skill": "Power BI",
       "count": 2,
-      "share": 0.039
+      "share": 0.041
     },
     {
       "skill": "Python",
       "count": 2,
-      "share": 0.039
+      "share": 0.041
     },
     {
       "skill": "Azure",
@@ -213,12 +213,12 @@
       "share": 0.02
     },
     {
-      "skill": "PL/SQL",
+      "skill": "ETL",
       "count": 1,
       "share": 0.02
     },
     {
-      "skill": "Planview",
+      "skill": "PL/SQL",
       "count": 1,
       "share": 0.02
     },
@@ -261,17 +261,15 @@
       }
     ],
     "assumptions": [
-      "Searched postings from the last 30 days",
-      "Searched any work mode",
-      "Salary in local currency INR"
+      "Searched postings from the last 30 days"
     ],
     "postings_found": 150,
     "postings_after_dedupe": 140,
-    "postings_relevant": 51,
-    "postings_analysed": 51,
+    "postings_relevant": 49,
+    "postings_analysed": 49,
     "broaden_steps": [],
     "batches_failed": 0,
-    "llm_calls": 9,
+    "llm_calls": 10,
     "adzuna_calls": 0,
     "warnings": []
   }

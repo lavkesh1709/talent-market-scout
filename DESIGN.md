@@ -39,9 +39,10 @@ There is also a **live interview walkthrough**: the agent will be run on a role 
 ### 1.4 In scope (cheap extras, only after all milestones through M9 are done)
 - **Extra A:** second pause where the user approves or edits the search plan before fetching (reuses the same interrupt pattern)
 - **Extra B:** retry and fallback model when the LLM returns malformed structured output
+- **Extra C (agreed after M11):** a minimal Streamlit web UI (`app.py`) that handles both pauses. It is a second front end over the same `build_graph(review_plan=True)`, like `run.py`: no node, state or routing changes, and it is an optional install (`pip install -e ".[ui]"`) so the core install and the CLI are unchanged.
 
 ### 1.5 Out of scope (do NOT build)
-- Web UI (Streamlit, Gradio, etc.), deployment, Docker
+- Deployment, Docker (the web UI of Extra C runs locally only)
 - LangGraph `Send` API / parallel batch analysis (mention as "what's next" in the write-up)
 - Long-term memory / LangGraph `Store`
 - Scraping any website, any job source other than Adzuna
@@ -643,6 +644,7 @@ Each milestone ends with: tests pass, a short summary of what was built, a git c
 | M9 | Edge-case hardening: walk section 11, add missing tests, build and run `scripts/run_matrix.py` | Matrix runs without crashes; failures are graceful |
 | M10 | Extras A and B only | Plan approval pause works and can edit the plan; malformed output retries and falls back |
 | M11 | README, `make_samples.py` and both samples, final cleanup | A fresh clone can be set up and run from the README. **Stage 3 complete** |
+| M12 | Extra C: Streamlit `app.py` (optional `ui` install) | Clear and ambiguous requests run in the browser: questions answered, plan approved or edited, brief shown and downloadable; CLI and tests unchanged |
 
 ---
 

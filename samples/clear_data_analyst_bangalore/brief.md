@@ -1,19 +1,19 @@
 # Market brief: Data Analyst in Bangalore
 
-There is a moderate level of demand with 51 relevant postings identified. Pay is rarely disclosed in these postings, appearing in only 10% of them. The main takeaway is that SQL is the leading skill found in 8% of postings.
+There are 49 relevant job postings found for this search. Pay is rarely disclosed with only 5 postings showing salary information. The main takeaway is that SQL is the most requested skill in this market.
 
-**Hiring outlook: Competitive.** Based on posting data only, the top 5 employer share is 20% and older postings represent 2%.
+**Hiring outlook: Competitive.** Based on posting data only, the relevant postings total 49 with a top 5 employer share of 20%.
 
 _The outlook is advice inferred from job-posting (demand) data only; there is no data on candidate supply._
 
 ## Insights
 
-- The search yielded 51 relevant postings from 140 unique postings. _(High confidence, 51 postings)_
-- A total of 67% of postings were posted in the last 14 days. _(High confidence, 51 postings)_
-- The top 5 employers account for 20% of the market share. _(High confidence, 51 postings)_
-- Because salary.n_disclosed is 5, pay is rarely disclosed in these postings. _(Low confidence, 5 postings)_
-- SQL is the most common skill, appearing in 8% of postings. _(Medium confidence, 51 postings)_
-- Pay transparency is low with only 10% of postings disclosing salary. _(High confidence, 51 postings)_
+- There are 49 relevant job postings currently available in this market. _(Medium confidence, 49 postings)_
+- A total of 69% of postings were posted in the last 14 days. _(Medium confidence, 49 postings)_
+- The top 5 employers account for 20% of the market share. _(Medium confidence, 49 postings)_
+- Pay is rarely disclosed in these postings, with only 5 salaries available. _(Low confidence, 5 postings)_
+- SQL appears in 8% of the postings as the leading skill. _(Medium confidence, 49 postings)_
+- Only 10% of the postings disclose pay information. _(Medium confidence, 49 postings)_
 
 ## Recommendations
 
@@ -23,13 +23,13 @@ _The outlook is advice inferred from job-posting (demand) data only; there is no
 
 ## Market data
 
-- Relevant postings: 51 (of 140 unique, 150 found)
-- Median posting age: 10.3 days; posted in the last 14 days: 67%; older than 30 days: 2%
+- Relevant postings: 49 (of 140 unique, 150 found)
+- Median posting age: 10.5 days; posted in the last 14 days: 69%; older than 30 days: 6%
 - Salary (INR a year, 5 disclosed): median 1,450,000, middle 50% 1,100,000 to 1,600,000
 - Pay disclosed in 10% of postings; 0 Adzuna salary estimates excluded
 - Top employers: Eurofins GSC IT DC (3), Smiths Detection (2), Target (2), Euromonitor (2), India’s first online school (1); top 5 share 20%
 
-### Skills mentioned (of 51 postings analysed; descriptions are short snippets, so these are lower bounds)
+### Skills mentioned (of 49 postings analysed; descriptions are short snippets, so these are lower bounds)
 
 | Skill | Postings | Share |
 |---|---|---|
@@ -40,8 +40,8 @@ _The outlook is advice inferred from job-posting (demand) data only; there is no
 | Databricks | 1 | 2% |
 | DAX | 1 | 2% |
 | ERP | 1 | 2% |
+| ETL | 1 | 2% |
 | PL/SQL | 1 | 2% |
-| Planview | 1 | 2% |
 | Power Query | 1 | 2% |
 | PySpark | 1 | 2% |
 | Salesforce | 1 | 2% |
@@ -51,9 +51,7 @@ _The outlook is advice inferred from job-posting (demand) data only; there is no
 
 ## Run notes
 
-- Postings: 150 found, 140 after dedupe, 51 relevant, 51 analysed
+- Postings: 150 found, 140 after dedupe, 49 relevant, 49 analysed
 - Asked: Approve the search plan? Answer: approved
 - Assumption: Searched postings from the last 30 days
-- Assumption: Searched any work mode
-- Assumption: Salary in local currency INR
-- LLM calls used: 9; Adzuna calls used: 0
+- LLM calls used: 10; Adzuna calls used: 0

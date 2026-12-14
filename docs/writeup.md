@@ -24,7 +24,7 @@ The run can pause in two places, each in a tiny node that calls `interrupt()` an
 - **`ask_user`**, after intake, when the role or location is ambiguous. It asks 1 to 3 questions, then the graph returns to intake, which rereads the request together with all answers so far. After two rounds, code forces a decision: defaults are applied and recorded as assumptions.
 - **`approve_plan`**, before any API call, where the user approves or edits the titles, location and date window. Code applies the edits exactly as typed.
 
-Resuming uses `Command(resume=...)` on the same `thread_id` with a `MemorySaver` checkpointer. The questions, answers and plan approval all appear in the brief's run notes.
+Resuming uses `Command(resume=...)` on the same `thread_id` with a `MemorySaver` checkpointer. The CLI and the optional Streamlit UI drive the same graph the same way: invoke, show the pause, resume. The questions, answers and plan approval all appear in the brief's run notes.
 
 ## Failure modes (honest)
 
@@ -41,5 +41,5 @@ Resuming uses `Command(resume=...)` on the same `thread_id` with a `MemorySaver`
 - **Fuller data:** fetch full descriptions or a second job source to fix skill counting.
 - **Parallel analysis:** run the skill batches in parallel with the `Send` API.
 - **Persistence:** a persistent checkpointer (SQLite) so pauses survive a restart, and a `Store` for user preferences such as currency.
-- **Deployment:** a small web UI that handles both pauses.
+- **Deployment:** host the existing web UI, with an access password and per-session limits to protect the API quotas.
 - **Better outlook:** calibrate the outlook thresholds against real time-to-fill data.
