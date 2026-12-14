@@ -4,7 +4,7 @@ A human-in-the-loop agent, built with LangGraph and LangChain, that turns a hiri
 
 If the request is unclear ("Engineer, Texas"), the agent pauses and asks 1 to 3 questions, then resumes on the same thread. It also pauses to let you approve or edit the search plan before it fetches anything. Run it from the terminal or in a small web UI. The brief is saved as JSON and Markdown. Every number in it is computed in code from the postings, and a validator rejects any number in the text that is not in that data.
 
-Samples: [clear request](samples/clear_data_analyst_bangalore/brief.md) · [ambiguous request](samples/ambiguous_engineer_texas/brief.md) · Full design: [DESIGN.md](DESIGN.md) · Write-up: [docs/writeup.md](docs/writeup.md)
+**Live demo:** [https://talent-market-scout-fjlyhstalz3b7nmd9qvhgv.streamlit.app/](https://talent-market-scout-fjlyhstalz3b7nmd9qvhgv.streamlit.app/) (password-protected to protect the API quotas; the password is in the submission email) · Samples: [clear request](samples/clear_data_analyst_bangalore/brief.md) · [ambiguous request](samples/ambiguous_engineer_texas/brief.md) · Full design: [DESIGN.md](DESIGN.md) · Write-up: [docs/writeup.md](docs/writeup.md)
 
 ## Architecture
 
@@ -88,7 +88,7 @@ streamlit run app.py --server.address localhost   # reachable from this computer
 
 ### Deploying the web UI (Streamlit Community Cloud)
 
-The app is deployed from this public repo on [Streamlit Community Cloud](https://share.streamlit.io) (free). Vercel and similar serverless hosts do not fit: a run lasts 1 to 3 minutes and pauses for the user, so it needs a long-lived server that keeps the paused graph in memory.
+The app is deployed from this public repo on [Streamlit Community Cloud](https://share.streamlit.io) (free) at [https://talent-market-scout-fjlyhstalz3b7nmd9qvhgv.streamlit.app/](https://talent-market-scout-fjlyhstalz3b7nmd9qvhgv.streamlit.app/). Vercel and similar serverless hosts do not fit: a run lasts 1 to 3 minutes and pauses for the user, so it needs a long-lived server that keeps the paused graph in memory.
 
 1. Sign in at share.streamlit.io with GitHub and click **Create app** -> deploy from GitHub.
 2. Repository `lavkesh1709/talent-market-scout`, branch `main`, main file `app.py`.
