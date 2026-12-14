@@ -32,7 +32,7 @@ _The outlook is advice inferred from job-posting (demand) data only; there is no
 ## Market data
 
 - Relevant postings: 119 (of 206 unique, 217 found)
-- Median posting age: 13.5 days; posted in the last 14 days: 52%; older than 30 days: 34%
+- Median posting age: 13.5 days; posted in the last 14 days: 52%; older than 30 days (of those from the last 60): 34%
 - Salary (USD a year, 17 disclosed): median 169,050, middle 50% 153,000 to 197,950
 - Pay disclosed in 14% of postings; 102 Adzuna salary estimates excluded
 - Top employers: Oracle Corporation (15), Elastic (11), Base Power Company (9), Coinbase (7), IBM (4); top 5 share 39%

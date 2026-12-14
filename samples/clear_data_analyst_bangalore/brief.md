@@ -30,7 +30,7 @@ _The outlook is advice inferred from job-posting (demand) data only; there is no
 ## Market data
 
 - Relevant postings: 51 (of 146 unique, 156 found)
-- Median posting age: 15.1 days; posted in the last 14 days: 49%; older than 30 days: 33%
+- Median posting age: 15.1 days; posted in the last 14 days: 49%; older than 30 days (of those from the last 60): 33%
 - Salary (INR a year, 6 disclosed): median 1,100,000, middle 50% 950,000 to 1,362,500
 - Pay disclosed in 12% of postings; 0 Adzuna salary estimates excluded
 - Top employers: Eurofins GSC IT DC (3), Smiths Detection (2), Target (2), MiQ (2), HyrHub (2); top 5 share 22%
