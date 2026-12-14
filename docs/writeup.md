@@ -33,7 +33,7 @@ Resuming uses `Command(resume=...)` on the same `thread_id` with a `MemorySaver`
 - **The hiring outlook is inferred from demand only.** Job postings say nothing about candidate supply or pay benchmarks. Code picks the label with a fixed rule (demand volume, Adzuna's total ads, recency, employer spread, long-open share, skill strictness), so it is consistent and explainable, but its thresholds are judgement calls. A 30-day search cannot measure time-to-hire. I first let the LLM pick the label; it called a busy market "Favourable", which is why code decides now.
 - **Runs are not repeatable.** Title variants and relevance verdicts come from the LLM, so the same request can return somewhat different postings (93 vs 119 relevant for Software Engineer, Austin).
 - **Relevance can be wrong at the margins.** Code always keeps titles that are plainly the role, but grey-zone titles such as "BI Analyst" for "Data Analyst" are the LLM's call.
-- **The model does not always follow instructions.** In testing it answered "idk" for an unsupported country by quietly searching London, and it echoed numbers from JSON key names. Both were caught by an 11-case live run matrix and fixed with code rules rather than more prompt text.
+- **The model does not always follow instructions.** In testing it answered "idk" for an unsupported country by quietly searching London, and it echoed numbers from JSON key names. Both were caught by a live run matrix (now 18 cases) and fixed with code rules rather than more prompt text.
 - **A paused run lives in memory.** If the process exits during a pause, the run is lost.
 
 ## What's next

@@ -133,6 +133,16 @@ def test_node_batches_counts_and_records_postings_analysed() -> None:
     assert [(c.skill, c.count) for c in counts] == [("Power BI", 60), ("SQL", 60)]
 
 
+def test_more_than_200_postings_are_analysed_in_batches_and_merged() -> None:
+    # Assignment edge case: over 200 postings. 250 -> 10 batches of 25, each skill counted once per posting.
+    fake = use(FakeGateway([], skills=keyword_skills))
+    out = analyze_batches({"jobs_relevant": jobs(250), "counts": {"relevant": 250}})
+    assert fake.skill_calls == 10 and out["batches_failed"] == 0
+    assert out["counts"]["analysed"] == 250 and out["counts"]["skills_analysed"] == 250
+    counts = stats.skill_counts(out["skill_findings"], 250)
+    assert [(c.skill, c.count, c.share) for c in counts] == [("Power BI", 250, 1.0), ("SQL", 250, 1.0)]
+
+
 def test_a_batch_that_fails_once_is_retried() -> None:
     fake = use(FakeGateway([], skills=keyword_skills, skill_failures=1))
     out = analyze_batches({"jobs_relevant": jobs(30)})

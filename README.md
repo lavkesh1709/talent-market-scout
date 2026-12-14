@@ -86,13 +86,13 @@ streamlit run app.py
 ## Tests
 
 ```bash
-pytest                                # 320 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
+pytest                                # 321 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
                                       # (the 5 web-UI tests are skipped if streamlit is not installed)
-python scripts/run_matrix.py          # LIVE: 11 varied requests with scripted answers -> docs/run_matrix_results.md
+python scripts/run_matrix.py          # LIVE: 18 varied requests with scripted answers -> docs/run_matrix_results.md
 python scripts/make_samples.py        # LIVE: regenerates samples/ (add 1 or 2 to redo one sample)
 ```
 
-The last run matrix passed 11 of 11. It covered a clear request, an ambiguous role, an ambiguous location, a non-US city, typos, a one-word role, a niche role, a generic role, an unsupported country, a remote-only role and a non-English request. Each case took 16 to 107 seconds.
+The last run matrix (2026-12-14) passed 18 of 18, using 260 LLM calls and 45 live Adzuna calls. It covered a clear request, an ambiguous role, an ambiguous location, a non-US city, typos, a one-word role, a niche role, a generic role, an unsupported country, a remote-only role, a non-English request, a currency mismatch, a seniority level, a work mode, an hourly-paid role, vague answers to the questions, a role with no postings at all, and a small town. Each case took 15 to 146 seconds. Every ok brief had exactly one outlook; the two no-data briefs had none.
 
 ## Edge cases
 
