@@ -1,7 +1,7 @@
 """Brief -> Markdown, rendered by code from the JSON (D16), never by a second LLM call,
 so the Markdown can never disagree with brief.json."""
 
-from talent_scout.models import Brief, MarketStats, RunNotes, SkillCount
+from talent_scout.models import Brief, EvidencePosting, MarketStats, RunNotes, SkillCount
 
 
 def render_markdown(brief: Brief) -> str:
@@ -17,8 +17,12 @@ def render_markdown(brief: Brief) -> str:
                   ""]
 
     lines += ["## Insights", ""]
+    postings = {p.id: p for p in brief.evidence}
     for insight in brief.insights:
         lines.append(f"- {insight.statement} _({insight.confidence} confidence, {insight.n_postings} postings)_")
+        examples = [example_link(postings[i]) for i in insight.evidence_ids if i in postings]
+        if examples:
+            lines.append(f"  - Examples: {'; '.join(examples)}")
     lines.append("")
 
     if brief.recommendations:
@@ -80,6 +84,13 @@ def render_run_notes(notes: RunNotes) -> list[str]:
     lines += [f"- Warning: {w}" for w in notes.warnings]
     lines.append(f"- LLM calls used: {notes.llm_calls}; Adzuna calls used: {notes.adzuna_calls}")
     return lines
+
+
+def example_link(posting: EvidencePosting) -> str:
+    """'[Data Analyst, Acme](url)': a real ad the reader can open to check the insight."""
+    label = f"{posting.title}, {posting.company}" if posting.company else posting.title
+    label = label.replace("[", "(").replace("]", ")")  # keep Markdown link syntax intact
+    return f"[{label}]({posting.url})" if posting.url else label
 
 
 def money(value: float | None) -> str:

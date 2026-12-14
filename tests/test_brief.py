@@ -312,3 +312,58 @@ def test_non_annual_salaries_show_in_market_data_and_may_be_quoted() -> None:
     assert brief_input(state)["salary"]["not_annual_excluded"] == 2  # the model may quote it
     md = render_markdown(assemble_brief(draft_for(state), state))
     assert "2 non-annual figures left out" in md
+
+
+# ---------- quality fixes: separators, evidence links, outlook definitions, work mode ----------
+
+
+@pytest.mark.parametrize("raw, shown", [
+    ("A median of 169050 USD a year.", "A median of 169,050 USD a year."),
+    ("Between 70000 and 133490 GBP.", "Between 70,000 and 133,490 GBP."),
+    ("Already 1,450,000 INR or 14,50,000 INR.", "Already 1,450,000 INR or 14,50,000 INR."),  # left alone
+    ("In 2026, 1.45 million, 4 of 49 postings.", "In 2026, 1.45 million, 4 of 49 postings."),  # years, decimals
+])
+def test_plain_large_numbers_get_thousands_separators(raw: str, shown: str) -> None:
+    from talent_scout.nodes.brief import with_separators
+
+    assert with_separators(raw) == shown
+
+
+def test_separators_still_pass_the_number_check() -> None:
+    use(FakeGateway([]))
+    state = bangalore_state()
+    median = brief_input(state)["salary"]["median"]
+    draft = draft_for(state)
+    draft.insights[1] = InsightDraft(statement=f"Pay is rarely disclosed; the median is {median} INR a year.",
+                                     metric_ref="salary")
+    brief = assemble_brief(draft, state)
+    assert f"{median:,}" in brief.insights[1].statement
+    assert brief_errors(brief, allowed_numbers(brief_input(state))) == []
+
+
+def test_each_insight_links_to_the_real_postings_behind_it() -> None:
+    use(FakeGateway([]))
+    state = bangalore_state()
+    brief = assemble_brief(draft_for(state), state)
+    cited = {i for insight in brief.insights for i in insight.evidence_ids}
+    assert {p.id for p in brief.evidence} == cited and len(brief.evidence) == len(cited)  # each once
+    first = brief.evidence[0]
+    assert first.url and first.url.startswith("https://www.adzuna.in/details/") and "?" not in first.url
+    md = render_markdown(brief)
+    assert f"({first.url})" in md and "  - Examples: [" in md
+
+
+def test_the_outlook_labels_are_defined_for_the_model() -> None:
+    from talent_scout.prompts import BRIEF_SYSTEM
+
+    # The client's definitions; without them the model once called strong demand "Favourable".
+    assert "Favourable: plenty of talent relative to demand" in BRIEF_SYSTEM
+    assert "never Favourable" in BRIEF_SYSTEM and "MIDDLE 50%" in BRIEF_SYSTEM
+
+
+def test_middle_50_percent_wording_passes_the_number_check() -> None:
+    # Live run: the prompt asked for "the middle 50%" but 50 was not in the data, so 3 drafts were rejected.
+    use(FakeGateway([]))
+    allowed = allowed_numbers(brief_input(bangalore_state()))
+    text = "The middle 50% of disclosed salaries fall between 151,500 USD and 192,875 USD a year."
+    assert [tok for tok, _ in unknown_numbers(text, allowed) if tok == "50%"] == []

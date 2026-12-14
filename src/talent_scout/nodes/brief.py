@@ -7,6 +7,7 @@ skills and run notes (D15). The same JSON is later the allow-list for the number
 """
 
 import json
+import re
 from typing import Any
 
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -16,6 +17,8 @@ from talent_scout.llm import get_gateway
 from talent_scout.models import (
     Brief,
     BriefDraft,
+    EvidencePosting,
+    HiringOutlook,
     Insight,
     Job,
     MarketStats,
@@ -89,6 +92,8 @@ def brief_input(state: State) -> dict[str, Any]:
                       "top5_share_pct": pct(s.employer_concentration_top5)},
         "salary": {"currency": s.salary.currency, "period": "year", "n_disclosed": s.salary.n_disclosed,
                    "disclosed_pct": pct(s.salary.disclosure_share), "median": whole(s.salary.median),
+                   # p25 to p75 is the middle 50%: the 50 is data too, so "the middle 50%" passes the number check
+                   "middle_band_pct": 50,
                    "p25": whole(s.salary.p25), "p75": whole(s.salary.p75),
                    "predicted_excluded": s.salary.n_predicted_excluded, "outliers_dropped": s.salary.n_dropped_outliers,
                    "not_annual_excluded": s.salary.n_not_annual},
@@ -119,7 +124,7 @@ def assemble_brief(draft: BriefDraft, state: State) -> Brief:
     insights = []
     for item in draft.insights:
         label, n = stats.confidence(item.metric_ref, s.n_relevant, s.salary.n_disclosed, n_skills)
-        insights.append(Insight(statement=item.statement.strip(), metric_ref=item.metric_ref, confidence=label,
+        insights.append(Insight(statement=with_separators(item.statement.strip()), metric_ref=item.metric_ref, confidence=label,
                                 n_postings=n, evidence_ids=evidence_ids(item.metric_ref, jobs, state.get("skill_findings", []), skills)))
 
     data = brief_input(state)
@@ -127,18 +132,36 @@ def assemble_brief(draft: BriefDraft, state: State) -> Brief:
         status="ok",
         role=data["role"] or "",
         location=data["location"],
-        summary=draft.summary.strip(),
+        summary=with_separators(draft.summary.strip()),
         insights=insights,
         recommendations=Recommendations(
             job_title=draft.recommended_job_title.strip(),
             salary_band=salary_band(s),
             top_skills=stats.recommendable_skills(skills),
         ),
-        hiring_outlook=draft.hiring_outlook,
+        hiring_outlook=HiringOutlook(label=draft.hiring_outlook.label,
+                                     reason=with_separators(draft.hiring_outlook.reason.strip())),
         stats=s,
         skill_counts=skills,
+        evidence=evidence_postings(insights, jobs),
         run_notes=build_run_notes(state),
     )
+
+
+_BARE_NUMBER = re.compile(r"(?<![\d.,])\d{5,}(?![\d.,])")
+
+
+def with_separators(text: str) -> str:
+    """Write plain numbers of 10,000 or more with thousands separators ("169050" -> "169,050").
+    Formatting is done by code so it never depends on the model; years (4 digits) are untouched."""
+    return _BARE_NUMBER.sub(lambda m: f"{int(m.group()):,}", text)
+
+
+def evidence_postings(insights: list[Insight], jobs: list[Job]) -> list[EvidencePosting]:
+    """Every posting cited by an insight, once, with its link (so the Markdown can show real ads)."""
+    by_id = {j.id: j for j in jobs}
+    cited = dict.fromkeys(i for insight in insights for i in insight.evidence_ids if i in by_id)
+    return [EvidencePosting(id=i, title=by_id[i].title, company=by_id[i].company, url=by_id[i].url) for i in cited]
 
 
 def salary_band(s: MarketStats) -> SalaryBand:

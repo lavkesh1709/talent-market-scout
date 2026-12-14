@@ -12,7 +12,8 @@ def compute_stats(state: State) -> dict:
     currency = config.COUNTRY_CURRENCY.get(country, "local currency")
     result = stats.market_stats(jobs, state.get("counts", {}), currency, now=datetime.now(timezone.utc))
 
-    warnings = stats_warnings(result.n_undated, state["request"].currency, currency, result.n_relevant)
+    warnings = stats_warnings(result.n_undated, state["request"].currency, currency, result.n_relevant,
+                              state["request"].work_mode)
     if result.salary.n_not_annual:
         warnings.append(not_annual_warning(result.salary.n_not_annual, currency))
     s = result.salary
@@ -25,9 +26,14 @@ def compute_stats(state: State) -> dict:
     return update
 
 
-def stats_warnings(n_undated: int, requested_currency: str | None, currency: str, n_relevant: int = 0) -> list[str]:
+def stats_warnings(n_undated: int, requested_currency: str | None, currency: str, n_relevant: int = 0,
+                   work_mode: str | None = None) -> list[str]:
     """Caveats for run notes. Pure function."""
     warnings: list[str] = []
+    if work_mode and work_mode != "any":
+        # Adzuna has no work-mode filter, so say plainly that the request was not narrowed.
+        warnings.append(f"Work mode '{work_mode}' was requested, but Adzuna cannot filter by work mode, "
+                        "so these figures cover postings of every work mode.")
     if 0 < n_relevant < config.MIN_RELEVANT_POSTINGS:
         # Edge case 9: thin data still gets a brief, but the reader must know why everything is Low confidence.
         warnings.append(f"Only {n_relevant} relevant postings (fewer than {config.MIN_RELEVANT_POSTINGS}), "

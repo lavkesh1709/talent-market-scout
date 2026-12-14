@@ -38,7 +38,9 @@ class HiringRequest(BaseModel):
         description="True only if the role maps to one job family (e.g. 'Data Analyst'); "
         "false for bare words like 'Engineer', 'Developer', 'Manager', 'Analyst', 'Consultant'",
     )
-    location_text: str | None = Field(default=None, description="Location as the user said it, e.g. 'blr' or 'Texas'")
+    location_text: str | None = Field(
+        default=None, description="Location name, normalised and capitalised, e.g. 'Bangalore' for 'blr', 'London'"
+    )
     location_scope: Literal["city", "region", "country", "remote", "unknown"] = Field(
         default="unknown", description="How wide the location is"
     )
@@ -192,6 +194,15 @@ class Insight(BaseModel):
     )
 
 
+class EvidencePosting(BaseModel):
+    """A real posting behind an insight, so a reader can open the ad (assignment: numbers trace to postings)."""
+
+    id: str = Field(description="Adzuna posting id, as in Insight.evidence_ids")
+    title: str = Field(description="Posting title")
+    company: str | None = Field(default=None, description="Employer, if given")
+    url: str | None = Field(default=None, description="Link to the posting on Adzuna")
+
+
 class HiringOutlook(BaseModel):
     label: OutlookLabel = Field(description="Exactly one outlook label")
     reason: str = Field(
@@ -251,6 +262,8 @@ class Brief(BaseModel):
     skill_counts: list[SkillCount] = Field(
         default_factory=list, description="Top skills with posting counts and shares; computed by code"
     )
+    # Agreed addition: the postings named in Insight.evidence_ids, with links, so every insight can be checked.
+    evidence: list[EvidencePosting] = Field(default_factory=list, description="Postings cited as evidence; by code")
     run_notes: RunNotes = Field(description="How the brief was produced")
 
     @model_validator(mode="after")

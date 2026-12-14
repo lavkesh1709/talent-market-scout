@@ -403,6 +403,7 @@ Deterministic ladder, so behaviour is predictable and explainable:
 - Code assembles `Brief`:
   - confidence, `n_postings`, `evidence_ids` per insight from the rules in section 7.4
   - salary band and `top_skills` from stats
+  - `evidence`: the cited postings (title, employer, link), shown as example links under each insight (agreed after M12)
   - `run_notes` from state
 - On retry, the previous `validation_errors` are appended to the prompt.
 - Increment `attempts`.

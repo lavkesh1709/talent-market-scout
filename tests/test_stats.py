@@ -236,3 +236,12 @@ def test_non_annual_salaries_are_explained_in_run_notes() -> None:
     assert out["errors"] == ["Only 2 relevant postings (fewer than 15), so every finding has Low confidence.",
                              "1 stated salaries were below 8,000 GBP a year, so they look hourly, daily or monthly; "
                              "they were left out of the salary figures."]
+
+
+
+def test_a_requested_work_mode_is_flagged_as_not_filtered() -> None:
+    assert stats_warnings(0, None, "INR", work_mode="remote") == [
+        "Work mode 'remote' was requested, but Adzuna cannot filter by work mode, "
+        "so these figures cover postings of every work mode."]
+    assert stats_warnings(0, None, "INR", work_mode="any") == []
+    assert stats_warnings(0, None, "INR", work_mode=None) == []

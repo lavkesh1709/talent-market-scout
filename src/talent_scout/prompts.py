@@ -8,6 +8,7 @@ INTAKE_SYSTEM = f"""You turn a recruiter's hiring request into a structured sear
 
 Fill `request` with everything you can understand from the request and from any answers already given.
 Normalise spelling and abbreviations: "sr. dta analyst blr" means a senior Data Analyst in Bangalore, India.
+Write location_text as the proper place name, capitalised ("Bangalore" for "blr", "London" for "london").
 
 Decide `is_clear`. It is true only when BOTH are clear:
 - ROLE: it maps to one job family, e.g. "Data Analyst", "Civil Engineer", "Registered Nurse".
@@ -148,14 +149,29 @@ You receive computed statistics as JSON. Write:
   and the main takeaway. If the search was widened to another location, say so in the summary.
 - insights: 3 to 8 insights, each ONE sentence with a metric_ref. Include at least one about volume, one about salary
   and, if the skills list is not empty, one about skills. Other metric_refs: recency, employers, pay_transparency.
+  Be specific: each insight states its figure and, for employers and skills, names them
+  (e.g. "Oracle Corporation posts 21 of the 125 relevant roles", "SQL appears in 4 of 49 postings").
+  Each insight covers a different fact: never repeat a figure already used in another insight.
+  salary is about the pay level; pay_transparency is about how many postings state pay.
 - recommended_job_title: copy one title EXACTLY from top_titles (the most common clear title is usually best).
-- hiring_outlook: exactly one label (Favourable, Competitive or Hard to fill) and a reason of ONE sentence,
-  at most 30 words, that cites at least one value from outlook_signals and says it is based on posting data only.
+- hiring_outlook: exactly one label and a reason of ONE sentence, at most 30 words, that cites at least one value
+  from outlook_signals and says it is based on posting data only. What the labels mean (the client's definitions):
+  - Favourable: plenty of talent relative to demand; standard pay is competitive.
+    Signals: relevant postings well below target_postings, few postings open longer than 30 days,
+    few skills required in over 40% of postings.
+  - Competitive: many employers chasing the same profile; pay and ad quality matter.
+    Signals: relevant postings near or above target_postings, demand spread over many employers.
+  - Hard to fill: scarce talent or high demand; expect long time-to-hire or premium pay.
+    Signals: a high share of postings older than 30 days (roles stay open), several skills required in
+    over 40% of postings, or very high demand.
+  Many recent postings mean strong demand, which points to Competitive or Hard to fill, never Favourable.
+  Choose the label most signals support; if they conflict, choose Competitive.
 
 Number rules (a checker rejects the brief otherwise):
 - Use only numbers that appear in the JSON. Do not compute new numbers, totals, averages or ratios.
 - Percentages are given as *_pct values: write them as given, e.g. 68%.
-- Salaries: write them as given with the currency, e.g. "1,450,000 INR a year".
+- Salaries: write them with the currency, e.g. "1,450,000 INR a year". p25 to p75 is the MIDDLE 50% of disclosed
+  salaries: call it "the middle 50%", never a "range" or "spanning", because pay outside it exists.
 - If salary.n_disclosed is below 10, the salary insight must say pay is rarely disclosed in these postings.
 - If postings.relevant is below 15, say the evidence is thin.
 - Do not mention confidence levels; they are added separately.

@@ -86,7 +86,7 @@ streamlit run app.py
 ## Tests
 
 ```bash
-pytest                                # 288 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
+pytest                                # 302 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
                                       # (the 5 web-UI tests are skipped if streamlit is not installed)
 python scripts/run_matrix.py          # LIVE: 11 varied requests with scripted answers -> docs/run_matrix_results.md
 python scripts/make_samples.py        # LIVE: regenerates samples/ (add 1 or 2 to redo one sample)
@@ -121,7 +121,7 @@ DESIGN.md section 11 lists 24 cases; each has a test or a run-matrix case. The m
 - **Temperature with Gemini 3+:** the code passes `temperature=0` so that other providers stay deterministic. Gemini 3+ ignores it and warns on every call, so [llm.py](src/talent_scout/llm.py) hides exactly that one warning.
 - **One retry layer:** the providers' own retries are turned off, and `llm.py` retries rate limits, server errors and network errors (4 attempts, exponential backoff). A persistent rate limit ends with "LLM quota exhausted; try later or switch LLM_MODEL".
 - **Fallback model:** a structured answer that fails validation is retried once, with the parsing error sent back to the model. If it fails again, `LLM_FALLBACK_MODEL` answers, and it also takes over when the provider gives up. After a setup error (bad key, unknown model) or a used-up daily quota, the main model is skipped for the rest of the run.
-- **Free-tier daily quota:** Gemini's free tier allows 500 requests per day **per model**; a day of heavy testing used it up. A daily-limit 429 is not retried (it resets in hours, and the message says roughly when). Because the limit is per model, `LLM_FALLBACK_MODEL=google_genai:gemini-3.5-flash` (same key) keeps the agent running: verified live with the main model's quota used up (74 s, brief passed on the first attempt). Per-minute 429s are still retried with backoff.
+- **Free-tier daily quota:** Gemini's free tier has a daily request limit **per model**, and the limits differ a lot. Measured on our key: `gemini-3.5-flash-lite` 500 a day, `gemini-3.5-flash` only 20 a day (about two runs). A run uses about 10 to 16 requests. A daily-limit 429 is not retried (it resets in hours, and the message says roughly when), and the fallback model takes over for the rest of the run. Recommended: `LLM_FALLBACK_MODEL=google_genai:gemini-3.1-flash-lite` (same key, its own quota). Verified live with the main model out of quota: the brief passed on the first attempt. Per-minute 429s are still retried with backoff.
 
 ## Differences from DESIGN.md
 
@@ -132,6 +132,9 @@ DESIGN.md section 11 lists 24 cases; each has a test or a run-matrix case. The m
 - An unsupported country is replaced only by a place the user names. In testing, the model answered "idk" for "Data Analyst, Lagos" by searching London, so code now reverts such a swap.
 - A skills insight is required only when some skills were found; nursing snippets, for example, often name none.
 - "Skills to ask for" lists at most the 5 most frequent skills seen in 2 or more postings; the full table stays in the brief.
+- `Brief.evidence` lists the postings cited by insights (title, employer, Adzuna link), and the Markdown shows up to 3 example links under each insight, so every figure can be checked against real ads.
+- A requested work mode (remote, hybrid, on-site) is recorded but cannot be applied, because Adzuna has no work-mode filter; the run notes say so.
+- Brief wording rules added after reviewing sample output: the outlook labels are defined for the model (the assignment's definitions, plus which signals point where), each insight must name its figure and not repeat another, and the 25th to 75th percentile is always called "the middle 50%". Code adds thousands separators to plain numbers.
 - `Brief.skill_counts` (with a skills table in the Markdown) was added so every skill figure in the text can be checked.
 - Relevance always keeps titles that are plainly the requested role, whatever the LLM answers, and is judged against the user's role only, never against titles added by broadening.
 - Extra A is switched on by `build_graph(review_plan=True)`, as the CLI does. Approval is sent as the string `"approved"`: in LangGraph 1.2, `Command(resume=None)` counts as no answer.
