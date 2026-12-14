@@ -44,3 +44,12 @@ The `UNSUPPORTED_COUNTRY` error lists the supported codes: **at, au, be, br, ca,
 
 ## Effect on the design
 None of section 4's models needs to change. `Job` maps all of these fields.
+
+## Salary histogram endpoint (checked 2026-12-14, 3 live calls, not used by the agent)
+Checked as a possible pay benchmark for the hiring outlook ("standard pay is competitive" / "premium pay"). Raw responses: `fixtures/histogram_*.json`.
+- **URL:** `https://api.adzuna.com/v1/api/jobs/{country}/histogram?app_id=..&app_key=..&what=..&where=..`. HTTP 200.
+- **Shape:** `{"histogram": {"<bucket lower bound>": <count>, ...}, "location": {"area": [...], "display_name": ...}}`. Bucket keys are strings in no particular order. There are only counts: no median and no percentiles.
+- **Coarse buckets:** India used 1,000,000 INR steps (0 to 6,000,000). The US used 20,000 USD steps (20,000 to 140,000), and the top bucket is open-ended: for "software engineer" in Austin, Texas, 428 of 586 salaries (73%) fell in "140,000 and above".
+- **Includes salaries we deliberately exclude:** "data analyst" in Bangalore has 150 salaries in the histogram, yet only 6 of 100 search results state a salary. In Austin, 46 of 50 search results carry Adzuna's *predicted* salary. The histogram cannot be filtered to real, disclosed salaries.
+- **Locations resolve differently from the search endpoint:** `where=Austin` gave **Austin, Arkansas** (2 salaries), while the search endpoint resolved the same text to Texas. `where=Austin, Texas` gave Travis County, Texas.
+- **Verdict: not used.** A benchmark built mostly from predicted salaries, in buckets this coarse, would contradict our rule of excluding predicted salaries, and could not show "premium pay" where most salaries sit in the open top bucket. The outlook keeps stating that pay competitiveness is not measured.

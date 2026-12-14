@@ -1,0 +1,30 @@
+{
+  "status": 200,
+  "request": {
+    "country": "us",
+    "what": "software engineer",
+    "where": "Austin, Texas"
+  },
+  "body": {
+    "__CLASS__": "Adzuna::API::Response::SalaryHistogram",
+    "histogram": {
+      "100000": 44,
+      "20000": 5,
+      "40000": 7,
+      "140000": 428,
+      "120000": 58,
+      "80000": 18,
+      "60000": 26
+    },
+    "location": {
+      "display_name": "Austin, Travis County",
+      "__CLASS__": "Adzuna::API::Response::Location",
+      "area": [
+        "US",
+        "Texas",
+        "Travis County",
+        "Austin"
+      ]
+    }
+  }
+}

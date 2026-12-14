@@ -1,0 +1,29 @@
+{
+  "status": 200,
+  "request": {
+    "country": "in",
+    "what": "data analyst",
+    "where": "Bangalore"
+  },
+  "body": {
+    "location": {
+      "area": [
+        "India",
+        "Karnataka",
+        "Bangalore"
+      ],
+      "display_name": "Bangalore, Karnataka",
+      "__CLASS__": "Adzuna::API::Response::Location"
+    },
+    "__CLASS__": "Adzuna::API::Response::SalaryHistogram",
+    "histogram": {
+      "6000000": 0,
+      "3000000": 7,
+      "5000000": 1,
+      "2000000": 21,
+      "1000000": 66,
+      "4000000": 2,
+      "0": 53
+    }
+  }
+}

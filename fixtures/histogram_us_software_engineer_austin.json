@@ -1,0 +1,30 @@
+{
+  "status": 200,
+  "request": {
+    "country": "us",
+    "what": "software engineer",
+    "where": "Austin"
+  },
+  "body": {
+    "location": {
+      "area": [
+        "US",
+        "Arkansas",
+        "Lonoke County",
+        "Austin"
+      ],
+      "__CLASS__": "Adzuna::API::Response::Location",
+      "display_name": "Austin, Lonoke County"
+    },
+    "histogram": {
+      "60000": 0,
+      "80000": 0,
+      "20000": 0,
+      "100000": 1,
+      "140000": 1,
+      "120000": 0,
+      "40000": 0
+    },
+    "__CLASS__": "Adzuna::API::Response::SalaryHistogram"
+  }
+}
