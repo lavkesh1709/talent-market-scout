@@ -197,3 +197,15 @@ def test_the_call_counter_is_exact_when_batches_call_in_parallel() -> None:
     for t in threads:
         t.join()
     assert gateway.calls == 400
+
+
+def test_an_overloaded_model_is_named_as_such() -> None:
+    from talent_scout.llm import unavailable_message
+
+    class GoogleAPIError(Exception):
+        code = 503
+
+    assert unavailable_message(GoogleAPIError()) == (
+        "LLM provider unavailable after 4 attempts (GoogleAPIError, HTTP 503). "
+        "The model is overloaded; try again later or switch to another model.")
+    assert unavailable_message(TimeoutError()) == "LLM provider unavailable after 4 attempts (TimeoutError)."

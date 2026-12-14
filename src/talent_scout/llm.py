@@ -89,6 +89,15 @@ def should_retry(exc: BaseException) -> bool:
     return isinstance(exc, TRANSIENT_ERRORS) and not is_daily_quota(exc)
 
 
+def unavailable_message(exc: Exception) -> str:
+    """Say why the provider failed: the HTTP status, and for a 503 what it means (live: Gemini answered
+    "This model is currently experiencing high demand" for minutes at a time)."""
+    code = getattr(exc, "code", None)
+    status = f", HTTP {code}" if isinstance(code, int) else ""
+    hint = " The model is overloaded; try again later or switch to another model." if code == 503 else ""
+    return f"LLM provider unavailable after {config.LLM_MAX_ATTEMPTS} attempts ({type(exc).__name__}{status}).{hint}"
+
+
 class LLMGateway:
     """Holds the model, the throttle clock and the call counter for one run."""
 
@@ -186,7 +195,7 @@ class LLMGateway:
                 raise LLMDailyQuotaError(daily_quota_message(exc)) from None
             raise LLMError(QUOTA_MESSAGE) from None
         except TRANSIENT_ERRORS as exc:
-            raise LLMError(f"LLM provider unavailable after {config.LLM_MAX_ATTEMPTS} attempts ({type(exc).__name__}).") from None
+            raise LLMError(unavailable_message(exc)) from None
         except SETUP_ERRORS as exc:
             raise LLMSetupError(f"LLM setup problem ({type(exc).__name__}): check LLM_MODEL and its API key.") from None
         except LLMError:

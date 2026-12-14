@@ -108,7 +108,7 @@ What protects the quotas on a public link: `APP_PASSWORD` turns on a password sc
 ## Tests
 
 ```bash
-pytest                                # 369 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
+pytest                                # 370 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
                                       # (the 12 web-UI tests are skipped if streamlit is not installed)
 python scripts/run_matrix.py          # LIVE: 18 varied requests with scripted answers -> docs/run_matrix_results.md
 python scripts/make_samples.py        # LIVE: regenerates samples/ (add 1 or 2 to redo one sample)
@@ -144,7 +144,7 @@ DESIGN.md section 11 lists 24 cases; each has a test or a run-matrix case. The m
 - **Temperature with Gemini 3+:** the code passes `temperature=0` so that other providers stay deterministic. Gemini 3+ ignores it and warns on every call, so [llm.py](src/talent_scout/llm.py) hides exactly that one warning.
 - **One retry layer:** the providers' own retries are turned off, and `llm.py` retries rate limits, server errors and network errors (4 attempts, exponential backoff). A persistent rate limit ends with "LLM quota exhausted; try later or switch LLM_MODEL".
 - **Fallback model:** a structured answer that fails validation is retried once, with the parsing error sent back to the model. If it fails again, `LLM_FALLBACK_MODEL` answers, and it also takes over when the provider gives up. After a setup error (bad key, unknown model) or a used-up daily quota, the main model is skipped for the rest of the run.
-- **Free-tier daily quota:** Gemini's free tier has a daily request limit **per model**, and the limits differ a lot. Measured on our key: `gemini-3.5-flash-lite` 500 a day, `gemini-3.5-flash` only 20 a day (about two runs). A run uses about 10 to 16 requests. A daily-limit 429 is not retried (it resets in hours, and the message says roughly when), and the fallback model takes over for the rest of the run. Recommended: `LLM_FALLBACK_MODEL=google_genai:gemini-3.1-flash-lite` (same key, its own quota). Verified live with the main model out of quota: the brief passed on the first attempt. Per-minute 429s are still retried with backoff.
+- **Free-tier daily quota:** Gemini's free tier has a daily request limit **per model**, and the limits differ a lot. Measured on our key: `gemini-3.5-flash-lite` 500 a day, `gemini-3.5-flash` only 20 a day (about two runs). A run uses about 10 to 16 requests. A daily-limit 429 is not retried (it resets in hours, and the message says roughly when), and the fallback model takes over for the rest of the run. Recommended: `LLM_FALLBACK_MODEL=google_genai:gemini-3.1-flash-lite` (same key, its own quota). Verified live with the main model out of quota: the brief passed on the first attempt. Per-minute 429s are still retried with backoff. Gemini also answers **503 "high demand"** for minutes at a time (seen live on `gemini-3.5-flash`); after 4 attempts the run stops with a message naming the overload, so choose a fallback that is a different model from the main one.
 
 ## Differences from DESIGN.md
 
