@@ -136,7 +136,8 @@ def outlook_box(brief: Any) -> None:
     if outlook is None:  # insufficient data: the brief deliberately has no outlook (D8)
         st.info("No hiring outlook: too few relevant postings to judge this market.")
     else:
-        OUTLOOK_BOX[outlook.label](f"**Hiring outlook: {outlook.label}**  \n{outlook.reason}")
+        basis = "".join(f"  \n- {item}" for item in outlook.basis)  # the signals code used to decide the label
+        OUTLOOK_BOX[outlook.label](f"**Hiring outlook: {outlook.label}**  \n{outlook.reason}  \n_Decided by code from:_{basis}")
 
 
 def brief_screen(result: dict) -> None:

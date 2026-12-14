@@ -16,7 +16,6 @@ from talent_scout.llm import LLMError
 from talent_scout.models import (
     BatchSkills,
     BriefDraft,
-    HiringOutlook,
     InsightDraft,
     HiringRequest,
     IntakeResult,
@@ -159,5 +158,5 @@ def good_draft(data: dict) -> BriefDraft:
             InsightDraft(statement="Few skills are named in the short snippets.", metric_ref="skills"),
         ],
         recommended_job_title=data["top_titles"][0]["title"] if data["top_titles"] else "Data Analyst",
-        hiring_outlook=HiringOutlook(label="Competitive", reason="Demand is moderate, based on posting data only."),
+        outlook_reason="Demand is moderate, based on posting data only.",
     )

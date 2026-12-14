@@ -71,6 +71,17 @@ STRICT_SKILL_SHARE = 0.4   # outlook signal: skills in more than 40% of postings
 LONG_OPEN_DAYS = 30        # outlook signal: postings older than this
 RECENT_DAYS = 14           # demand stat: share posted in the last 14 days
 
+# --- Hiring outlook (section 7.5; the label is decided by code, never by the LLM) ---
+# Each threshold turns one phrase of the client's label definitions into a measurable test.
+# They are judgement calls (there is no time-to-hire data to tune them on), kept here so they are easy to defend.
+HIGH_DEMAND_POSTINGS = 50     # "high demand": 50+ relevant postings, the same bar as High confidence
+VERY_HIGH_DEMAND_ADS = 1000   # "high demand": Adzuna lists 1,000+ matching ads for the main search
+FRESH_DEMAND_SHARE = 0.5      # demand is current: half or more posted in the last 14 days (needs 15+ postings)
+MANY_EMPLOYERS = 10           # "many employers chasing": 10+ different employers ...
+SPREAD_TOP5_SHARE = 0.5       # ... and the top 5 hold at most half of the postings
+LONG_OPEN_SHARE = 0.4         # "long time-to-hire": 40%+ of postings open longer than 30 days
+STRICT_SKILLS_MIN = 3         # "scarce talent" (weak proxy): 3+ skills each asked for in over 40% of postings
+
 # --- Adzuna HTTP (section 6.2) ---
 ADZUNA_BASE_URL = "https://api.adzuna.com/v1/api/jobs"
 ADZUNA_RESULTS_PER_PAGE = 50  # largest page the API serves (verified in M1, see docs/adzuna_notes.md)

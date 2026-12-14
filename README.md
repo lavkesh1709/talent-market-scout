@@ -86,7 +86,7 @@ streamlit run app.py
 ## Tests
 
 ```bash
-pytest                                # 302 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
+pytest                                # 320 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
                                       # (the 5 web-UI tests are skipped if streamlit is not installed)
 python scripts/run_matrix.py          # LIVE: 11 varied requests with scripted answers -> docs/run_matrix_results.md
 python scripts/make_samples.py        # LIVE: regenerates samples/ (add 1 or 2 to redo one sample)
@@ -109,7 +109,7 @@ DESIGN.md section 11 lists 24 cases; each has a test or a run-matrix case. The m
 - **Descriptions are truncated, so skills are under-counted.** Adzuna returns only the first 500 characters of each description, mostly company boilerplate. In 62 real "Data Analyst, Bangalore" postings, SQL appears in the snippet text of only 6. Skill shares are lower bounds, and skills confidence is never High.
 - **Non-annual salaries are dropped, not converted.** A genuinely low annual salary, such as a part-time role, below the floor is also left out. The brief says how many figures were left out.
 - **Predicted salaries are excluded, so pay coverage is often low.** About 5 to 10% of Indian postings state a salary. Most US salaries are Adzuna estimates, which we exclude.
-- **The hiring outlook uses demand data only.** Postings show how many employers are hiring, not how many candidates exist. The outlook is a reasoned guess from volume, recency, employer concentration and pay disclosure, and the brief says so.
+- **The hiring outlook uses demand data only.** Postings show how many employers are hiring, not how many candidates exist, and there is no pay benchmark to tell whether pay is competitive or premium. Code decides the label with a fixed rule (DESIGN.md 7.5) from demand volume, Adzuna's total matching ads, recency, employer spread, long-open share and skill strictness, and the brief lists the signals that decided it. The thresholds are judgement calls, not tuned on time-to-hire data. With the default 30-day search, time-to-hire is not measured, so "Hard to fill" is rare.
 - **`MemorySaver` is in-memory.** A paused run is lost if the process exits.
 - **There is a single job source.** Adzuna covers 19 countries; any other location ends with a clear message.
 - **There is no currency conversion.** Salaries are in the search country's currency. If the user asks for another currency, the brief says it was not converted.
@@ -128,13 +128,14 @@ DESIGN.md section 11 lists 24 cases; each has a test or a run-matrix case. The m
 - Python 3.10+ instead of 3.11+.
 - `route_after_intake` has a third outcome, `finalize_no_data`, for requests that still cannot be searched after the clarification rounds: no role, or a country Adzuna does not cover (edge case 6).
 - Broaden level 2 widens a city or region straight to the whole country. Adzuna results carry no reliable state for a city. Run notes and the summary say the search was widened.
-- `MarketStats` has two extra fields the rules need: `share_older_30d` (an outlook signal) and `n_undated`.
+- `MarketStats` has extra fields the rules need: `share_older_30d`, `n_employers` and `market_total` (outlook signals) and `n_undated`. State has `market_total` (Adzuna's total matching ads).
+- The outlook label is decided by code, not by the LLM (DESIGN.md 7.5, changed after M12); the LLM writes only the reason.
 - An unsupported country is replaced only by a place the user names. In testing, the model answered "idk" for "Data Analyst, Lagos" by searching London, so code now reverts such a swap.
 - A skills insight is required only when some skills were found; nursing snippets, for example, often name none.
 - "Skills to ask for" lists at most the 5 most frequent skills seen in 2 or more postings; the full table stays in the brief.
 - `Brief.evidence` lists the postings cited by insights (title, employer, Adzuna link), and the Markdown shows up to 3 example links under each insight, so every figure can be checked against real ads.
 - A requested work mode (remote, hybrid, on-site) is recorded but cannot be applied, because Adzuna has no work-mode filter; the run notes say so.
-- Brief wording rules added after reviewing sample output: the outlook labels are defined for the model (the assignment's definitions, plus which signals point where), each insight must name its figure and not repeat another, and the 25th to 75th percentile is always called "the middle 50%". Code adds thousands separators to plain numbers.
+- Brief wording rules added after reviewing sample output: the outlook labels are defined for the model (the assignment's definitions, so the reason uses the client's terms), each insight must name its figure and not repeat another, and the 25th to 75th percentile is always called "the middle 50%". Code adds thousands separators to plain numbers.
 - `Brief.skill_counts` (with a skills table in the Markdown) was added so every skill figure in the text can be checked.
 - Relevance always keeps titles that are plainly the requested role, whatever the LLM answers, and is judged against the user's role only, never against titles added by broadening.
 - Extra A is switched on by `build_graph(review_plan=True)`, as the CLI does. Approval is sent as the string `"approved"`: in LangGraph 1.2, `Command(resume=None)` counts as no answer.

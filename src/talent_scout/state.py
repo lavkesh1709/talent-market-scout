@@ -59,6 +59,9 @@ class State(TypedDict, total=False):
     jobs_relevant: list[Job]
     # Funnel counts: found / unique / relevant / analysed, for run notes and the brief.
     counts: dict[str, int]
+    # Adzuna's `count` (total matching ads) for the largest search before broadening: a market-size
+    # signal for the hiring outlook that is not limited by how many pages we fetch. Kept as a max, so replaced.
+    market_total: int
 
     # ---- analysis ----
     # Computed statistics (code only): demand, employers, recency, salary.

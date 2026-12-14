@@ -88,6 +88,19 @@ def test_execute_tools_puts_postings_in_state_and_summaries_in_messages(adzuna: 
     assert out["tool_call_count"] == 1
 
 
+def test_market_total_is_adzunas_count_before_broadening_only(adzuna: list) -> None:
+    # The outlook uses Adzuna's total matching ads (198 in this fixture), not the 50 postings we fetched.
+    out = execute_tools({"messages": [tool_call("data analyst")], "tool_call_count": 0, "jobs_raw": []})
+    assert out["market_total"] == 198
+    kept = execute_tools({"messages": [tool_call("data analyst", call_id="c2")], "tool_call_count": 1,
+                          "jobs_raw": [], "market_total": 500})
+    assert kept["market_total"] == 500  # the largest search counts
+    # After broadening the search covers a wider market, so its count is not this market's size.
+    widened = execute_tools({"messages": [tool_call("data analyst", call_id="c3")], "tool_call_count": 0,
+                             "jobs_raw": [], "broaden_count": 1})
+    assert "market_total" not in widened
+
+
 def test_already_seen_postings_are_not_added_again(adzuna: list) -> None:
     first = execute_tools({"messages": [tool_call("data analyst")], "tool_call_count": 0, "jobs_raw": []})
     again = execute_tools({"messages": [tool_call("data analyst", call_id="c2")], "tool_call_count": 1,

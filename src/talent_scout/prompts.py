@@ -154,18 +154,14 @@ You receive computed statistics as JSON. Write:
   Each insight covers a different fact: never repeat a figure already used in another insight.
   salary is about the pay level; pay_transparency is about how many postings state pay.
 - recommended_job_title: copy one title EXACTLY from top_titles (the most common clear title is usually best).
-- hiring_outlook: exactly one label and a reason of ONE sentence, at most 30 words, that cites at least one value
-  from outlook_signals and says it is based on posting data only. What the labels mean (the client's definitions):
+- outlook_reason: the hiring outlook label is ALREADY DECIDED by code: it is outlook.label in the JSON, and
+  outlook.decided_by lists the signals that decided it. Do not choose or change the label. Write ONE sentence,
+  at most 30 words, that explains why the market gets that label, cites at least one value from outlook.signals,
+  and says it is based on posting data only. Do not name a different label. What the labels mean:
   - Favourable: plenty of talent relative to demand; standard pay is competitive.
-    Signals: relevant postings well below target_postings, few postings open longer than 30 days,
-    few skills required in over 40% of postings.
   - Competitive: many employers chasing the same profile; pay and ad quality matter.
-    Signals: relevant postings near or above target_postings, demand spread over many employers.
   - Hard to fill: scarce talent or high demand; expect long time-to-hire or premium pay.
-    Signals: a high share of postings older than 30 days (roles stay open), several skills required in
-    over 40% of postings, or very high demand.
-  Many recent postings mean strong demand, which points to Competitive or Hard to fill, never Favourable.
-  Choose the label most signals support; if they conflict, choose Competitive.
+  If older_than_30_days_pct is null, time-to-hire was not measured: never describe it as low or 0%.
 
 Number rules (a checker rejects the brief otherwise):
 - Use only numbers that appear in the JSON. Do not compute new numbers, totals, averages or ratios.

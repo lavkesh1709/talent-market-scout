@@ -14,7 +14,7 @@ from talent_scout.state import State
 EXPECTED_FIELDS = {
     "raw_request", "request", "clarifications", "pending_questions", "clarify_rounds", "is_clear", "assumptions",
     "search_plan", "broaden_count", "broaden_level", "broaden_log", "messages", "tool_call_count",
-    "jobs_raw", "jobs_unique", "jobs_relevant", "counts",
+    "jobs_raw", "jobs_unique", "jobs_relevant", "counts", "market_total",
     "stats", "skill_findings", "batches_failed",
     "brief_draft", "brief", "validation_errors", "attempts",
     "errors", "final_brief", "markdown",

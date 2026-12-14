@@ -33,14 +33,16 @@ def execute_tools(state: State) -> dict:
     count = state.get("tool_call_count", 0)
     seen_ids = {job.id for job in state.get("jobs_raw", [])}
 
-    new_jobs, replies, errors = [], [], []
+    new_jobs, replies, errors, totals = [], [], [], []
     for call in tool_calls:
         if count >= config.MAX_TOOL_CALLS_PER_ROUND:
             # Every tool call must get an answer, or the provider rejects the next request.
             replies.append(ToolMessage("ERROR: tool call limit for this round reached; stop searching.", tool_call_id=call["id"]))
             continue
         count += 1
-        text, jobs, error = run_search(call["name"], call.get("args", {}), seen_ids)
+        text, jobs, error, total = run_search(call["name"], call.get("args", {}), seen_ids)
+        if total is not None:
+            totals.append(total)
         for job in jobs:
             seen_ids.add(job.id)
         new_jobs.extend(jobs)
@@ -50,15 +52,19 @@ def execute_tools(state: State) -> dict:
         print(f"   {text}")
 
     update: dict = {"messages": replies, "jobs_raw": new_jobs, "tool_call_count": count}
+    # Market size for the outlook: only before broadening, because a widened search counts another market.
+    if totals and not state.get("broaden_count"):
+        update["market_total"] = max([*totals, state.get("market_total", 0)])
     if errors:
         update["errors"] = errors
     return update
 
 
-def run_search(name: str, args: dict[str, Any], seen_ids: set[str]) -> tuple[str, list, str | None]:
-    """Execute one tool call with the client. Returns (summary, new postings, error or None). Never raises."""
+def run_search(name: str, args: dict[str, Any], seen_ids: set[str]) -> tuple[str, list, str | None, int | None]:
+    """Execute one tool call with the client. Never raises.
+    Returns (summary, new postings, error or None, Adzuna's total matching ads or None)."""
     if name != search_jobs.name:
-        return f"ERROR: unknown tool '{name}'", [], None
+        return f"ERROR: unknown tool '{name}'", [], None, None
     try:
         what = str(args["what"]).strip()
         where = str(args.get("where") or "").strip()
@@ -66,12 +72,12 @@ def run_search(name: str, args: dict[str, Any], seen_ids: set[str]) -> tuple[str
         page = int(args.get("page") or 1)
         max_days_old = int(args["max_days_old"]) if args.get("max_days_old") else None
     except (KeyError, TypeError, ValueError):
-        return f"ERROR: invalid arguments {args}; required: what, where, country", [], None
+        return f"ERROR: invalid arguments {args}; required: what, where, country", [], None, None
 
     result = get_client().fetch(what, where, country, page, max_days_old)
     summary = summarize(what, where, page, result)
     if result.error:
-        return summary, [], result.error
+        return summary, [], result.error, None
     fresh = [job for job in result.jobs if job.id not in seen_ids]
     cached = " (cached)" if result.from_cache else ""
-    return f"{summary}{cached}, {len(fresh)} new", fresh, None
+    return f"{summary}{cached}, {len(fresh)} new", fresh, None, result.total_count

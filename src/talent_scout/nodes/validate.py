@@ -42,6 +42,8 @@ def brief_errors(brief: Brief, allowed: set[float], widened_to: str | None = Non
             errors.append("The hiring outlook reason must be exactly one sentence.")
         if len(outlook.reason.split()) > MAX_REASON_WORDS:
             errors.append(f"The hiring outlook reason must be at most {MAX_REASON_WORDS} words.")
+        if names_other_label(outlook.reason, outlook.label):
+            errors.append(f"The outlook is '{outlook.label}' (decided by code); the reason must not suggest another label.")
 
     # 3. Summary length.
     if not 2 <= sentence_count(brief.summary) <= 3:
@@ -59,6 +61,8 @@ def brief_errors(brief: Brief, allowed: set[float], widened_to: str | None = Non
 
     # 5. Every statistic-looking number must come from the input data.
     texts = [("summary", brief.summary)] + [(f"insight {n}", i.statement) for n, i in enumerate(brief.insights, 1)]
+    if outlook is not None:
+        texts.append(("outlook reason", outlook.reason))
     for where, text in texts:
         for token, value in unknown_numbers(text, allowed):
             errors.append(f"The {where} uses '{token}', which is not in the data; use only numbers from the JSON.")
@@ -87,6 +91,13 @@ def brief_errors(brief: Brief, allowed: set[float], widened_to: str | None = Non
 
 
 _SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+")
+
+
+def names_other_label(reason: str, label: str) -> bool:
+    """True if the reason argues for a label code did not pick. 'competitive' is left out on purpose:
+    it is also an ordinary word ("standard pay is competitive" is part of the Favourable definition)."""
+    text = reason.lower()
+    return any(other.lower() in text for other in ("Favourable", "Hard to fill") if other != label)
 
 
 def sentence_count(text: str) -> int:

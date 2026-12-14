@@ -8,9 +8,10 @@ import random
 import re
 from collections import Counter
 from datetime import datetime
+from typing import Any
 
 from talent_scout import config
-from talent_scout.models import Job, MarketStats, PostingSkills, SalaryStats, SkillCount
+from talent_scout.models import Job, MarketStats, OutlookLabel, PostingSkills, SalaryStats, SkillCount
 
 _PUNCT = re.compile(r"[^\w\s]")
 _SPACES = re.compile(r"\s+")
@@ -203,7 +204,13 @@ def posting_ages(jobs: list[Job], now: datetime) -> tuple[list[float], int]:
     return ages, len(jobs) - len(ages)
 
 
-def market_stats(jobs: list[Job], counts: dict[str, int], currency: str, now: datetime) -> MarketStats:
+def count_employers(jobs: list[Job]) -> int:
+    """How many different employers (case and punctuation variants merged) posted these jobs."""
+    return len({key for key in (normalise_company(job.company) for job in jobs) if key})
+
+
+def market_stats(jobs: list[Job], counts: dict[str, int], currency: str, now: datetime,
+                 market_total: int | None = None) -> MarketStats:
     """All demand and salary statistics for the relevant postings."""
     employers, concentration = top_employers(jobs)
     ages, undated = posting_ages(jobs, now)
@@ -217,6 +224,8 @@ def market_stats(jobs: list[Job], counts: dict[str, int], currency: str, now: da
         share_posted_last_14d=share(sum(a <= config.RECENT_DAYS for a in ages), len(ages)) if ages else None,
         share_older_30d=share(sum(a > config.LONG_OPEN_DAYS for a in ages), len(ages)) if ages else None,
         n_undated=undated,
+        n_employers=count_employers(jobs),
+        market_total=market_total,
         top_titles=top_titles(jobs),
         salary=salary_stats(jobs, currency),
     )
@@ -244,20 +253,68 @@ def confidence(metric_ref: str, n_relevant: int, n_disclosed: int, n_skills_anal
     return level(n_relevant, config.GENERAL_HIGH_MIN, config.GENERAL_MEDIUM_MIN), n_relevant
 
 
-# ---------- hiring outlook signals (section 7.5; demand side only) ----------
+# ---------- hiring outlook (section 7.5; decided by code, demand side only) ----------
 
 
-def outlook_signals(stats: MarketStats, skill_shares: list[float], target_postings: int) -> dict[str, float | int | None]:
-    """Numbers the LLM may cite when it picks the outlook label. No candidate-supply data exists,
-    so these are demand-side signals only."""
+def outlook_signals(stats: MarketStats, skill_shares: list[float], window_days: int | None) -> dict[str, Any]:
+    """The measurable signals behind the outlook. There is no candidate-supply or pay-benchmark data,
+    so every signal is about demand. `older_30d` is None when the search window was 30 days or less:
+    such a search cannot contain older postings, so 0% would be an artefact, not a finding."""
+    can_see_long_open = window_days is None or window_days > config.LONG_OPEN_DAYS
     return {
         "relevant_postings": stats.n_relevant,
-        "target_postings": target_postings,
-        "employer_concentration_top5": stats.employer_concentration_top5,
-        "share_older_30d": stats.share_older_30d,
-        "pay_disclosure_share": stats.salary.disclosure_share,
-        "skills_in_over_40pct_of_postings": sum(s > config.STRICT_SKILL_SHARE for s in skill_shares),
+        "market_total": stats.market_total,
+        "posted_last_14d": stats.share_posted_last_14d,
+        "employers": stats.n_employers,
+        "top5_employer_share": stats.employer_concentration_top5,
+        "older_30d": stats.share_older_30d if can_see_long_open else None,
+        "strict_skills": sum(s > config.STRICT_SKILL_SHARE for s in skill_shares),
     }
+
+
+def hiring_outlook(sig: dict[str, Any]) -> tuple[OutlookLabel, list[str]]:
+    """Pick the outlook label from the signals, and say which signals decided it.
+
+    Each test maps one phrase of the client's definitions to data:
+    - Hard to fill ("scarce talent or high demand; long time-to-hire"): at least 2 of
+      roles staying open, a demanding skill profile, very high demand.
+    - Favourable ("plenty of talent relative to demand"): no demand signal at all.
+    - Competitive ("many employers chasing the same profile"): everything else, including mixed signals.
+    """
+    n, total, fresh, older = sig["relevant_postings"], sig["market_total"], sig["posted_last_14d"], sig["older_30d"]
+    high_demand = n >= config.HIGH_DEMAND_POSTINGS
+    very_high_demand = total is not None and total >= config.VERY_HIGH_DEMAND_ADS
+    # Freshness only means demand when there are enough postings to speak of (3 new ads are not a trend).
+    fresh_demand = n >= config.MIN_RELEVANT_POSTINGS and fresh is not None and fresh >= config.FRESH_DEMAND_SHARE
+    many_employers = sig["employers"] >= config.MANY_EMPLOYERS and sig["top5_employer_share"] <= config.SPREAD_TOP5_SHARE
+    long_open = older is not None and older >= config.LONG_OPEN_SHARE
+    strict = sig["strict_skills"] >= config.STRICT_SKILLS_MIN
+
+    fired = [text for on, text in [
+        (high_demand, f"{n} relevant postings (high demand: {config.HIGH_DEMAND_POSTINGS} or more)"),
+        (very_high_demand, f"Adzuna lists {total:,} matching ads (very high demand: {config.VERY_HIGH_DEMAND_ADS:,} or more)"
+         if total is not None else ""),
+        (fresh_demand, f"{_pct(fresh)}% posted in the last {config.RECENT_DAYS} days (current demand)"),
+        (many_employers, f"{sig['employers']} employers, the top 5 hold {_pct(sig['top5_employer_share'])}% "
+                         "(many employers chasing the same profile)"),
+        (long_open, f"{_pct(older)}% open longer than {config.LONG_OPEN_DAYS} days (long time-to-hire)"),
+        (strict, f"{sig['strict_skills']} skills each asked for in over 40% of postings (demanding profile)"),
+    ] if on]
+
+    if long_open + strict + very_high_demand >= 2:
+        label: OutlookLabel = "Hard to fill"
+    elif not (high_demand or very_high_demand or fresh_demand or many_employers or long_open) and sig["strict_skills"] <= 1:
+        label = "Favourable"
+        fired = [f"only {n} relevant postings, {sig['employers']} employers and no other demand signal"]
+    else:
+        label = "Competitive"
+    if older is None:
+        fired.append(f"time-to-hire not measured: the search covered only the last {config.LONG_OPEN_DAYS} days or less")
+    return label, fired
+
+
+def _pct(share: float | None) -> int:
+    return round((share or 0) * 100)
 
 
 def _round(value: float | None, digits: int = 0) -> float | None:

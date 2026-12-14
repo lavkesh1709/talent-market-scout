@@ -1,8 +1,9 @@
 """`synthesize_brief`: the LLM writes wording; code assembles the final Brief (DESIGN.md 5.11).
 
 The LLM only sees `brief_input()`, a compact JSON of computed numbers (never raw postings),
-and returns a BriefDraft: sentences, metric refs, a title choice and an outlook label.
-Code then adds every number-bearing part: confidence, n_postings, evidence ids, salary band,
+and returns a BriefDraft: sentences, metric refs, a title choice and the outlook reason.
+Code then adds every number-bearing part and every decision: confidence, n_postings, evidence ids,
+the outlook label (section 7.5), salary band,
 skills and run notes (D15). The same JSON is later the allow-list for the number check.
 """
 
@@ -42,7 +43,7 @@ def synthesize_brief(state: State) -> dict:
     draft = get_gateway().call_structured(BriefDraft, messages)
     brief = assemble_brief(draft, state)
     attempt = state.get("attempts", 0) + 1
-    print(f"-> synthesize_brief (attempt {attempt}): {len(draft.insights)} insights, outlook {draft.hiring_outlook.label}")
+    print(f"-> synthesize_brief (attempt {attempt}): {len(draft.insights)} insights, outlook {brief.hiring_outlook.label}")
     return {"brief_draft": draft, "brief": brief, "attempts": attempt}
 
 
@@ -71,12 +72,20 @@ def whole(value: float | None) -> int | None:
     return None if value is None else round(value)
 
 
+def outlook_for(state: State) -> tuple[dict[str, Any], str, list[str]]:
+    """(signals, label, basis): the hiring outlook decided by code (section 7.5)."""
+    signals = stats.outlook_signals(state["stats"], [c.share for c in skill_counts_for(state)],
+                                    state["search_plan"].max_days_old)
+    label, basis = stats.hiring_outlook(signals)
+    return signals, label, basis
+
+
 def brief_input(state: State) -> dict[str, Any]:
     """Compact JSON for the LLM. Percentages are pre-computed so the model never has to do arithmetic."""
     s: MarketStats = state["stats"]
     request, plan = state["request"], state["search_plan"]
     skills = skill_counts_for(state)
-    signals = stats.outlook_signals(s, [c.share for c in skills], plan.target_postings)
+    signals, label, basis = outlook_for(state)
     return {
         "role": request.role,
         "location": request.location_text or plan.where or config.COUNTRY_NAMES.get(plan.country_code, ""),
@@ -99,12 +108,20 @@ def brief_input(state: State) -> dict[str, Any]:
                    "not_annual_excluded": s.salary.n_not_annual},
         "skills": [{"skill": c.skill, "postings": c.count, "share_pct": pct(c.share)} for c in skills],
         "top_titles": [{"title": t, "postings": n} for t, n in s.top_titles],
-        "outlook_signals": {
-            "relevant_postings": signals["relevant_postings"], "target_postings": signals["target_postings"],
-            "top5_employer_share_pct": pct(signals["employer_concentration_top5"]),
-            "older_than_30_days_pct": pct(signals["share_older_30d"]),
-            "pay_disclosed_pct": pct(signals["pay_disclosure_share"]),
-            "skills_in_over_40pct_of_postings": signals["skills_in_over_40pct_of_postings"],
+        # Decided by code; the model only explains it. null older_than_30_days_pct = not measured.
+        "outlook": {
+            "label": label,
+            "decided_by": basis,
+            "signals": {
+                "relevant_postings": signals["relevant_postings"], "adzuna_matching_ads": signals["market_total"],
+                "posted_last_14_days_pct": pct(signals["posted_last_14d"]), "employers": signals["employers"],
+                "top5_employer_share_pct": pct(signals["top5_employer_share"]),
+                "older_than_30_days_pct": pct(signals["older_30d"]),
+                "skills_in_over_40pct_of_postings": signals["strict_skills"],
+            },
+            "thresholds": {"high_demand_postings": config.HIGH_DEMAND_POSTINGS,
+                           "very_high_demand_ads": config.VERY_HIGH_DEMAND_ADS,
+                           "many_employers": config.MANY_EMPLOYERS},
         },
         "search": {"date_window_days": plan.max_days_old, "broadening_steps": state.get("broaden_log", [])},
         "assumptions": state.get("assumptions", []),
@@ -128,6 +145,7 @@ def assemble_brief(draft: BriefDraft, state: State) -> Brief:
                                 n_postings=n, evidence_ids=evidence_ids(item.metric_ref, jobs, state.get("skill_findings", []), skills)))
 
     data = brief_input(state)
+    _, label, basis = outlook_for(state)
     return Brief(
         status="ok",
         role=data["role"] or "",
@@ -139,8 +157,7 @@ def assemble_brief(draft: BriefDraft, state: State) -> Brief:
             salary_band=salary_band(s),
             top_skills=stats.recommendable_skills(skills),
         ),
-        hiring_outlook=HiringOutlook(label=draft.hiring_outlook.label,
-                                     reason=with_separators(draft.hiring_outlook.reason.strip())),
+        hiring_outlook=HiringOutlook(label=label, reason=with_separators(draft.outlook_reason.strip()), basis=basis),
         stats=s,
         skill_counts=skills,
         evidence=evidence_postings(insights, jobs),

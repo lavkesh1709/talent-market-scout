@@ -12,9 +12,11 @@ def render_markdown(brief: Brief) -> str:
 
     lines += [brief.summary, ""]
     if brief.hiring_outlook:
-        lines += [f"**Hiring outlook: {brief.hiring_outlook.label}.** {brief.hiring_outlook.reason}", "",
-                  "_The outlook is advice inferred from job-posting (demand) data only; there is no data on candidate supply._",
-                  ""]
+        lines += [f"**Hiring outlook: {brief.hiring_outlook.label}.** {brief.hiring_outlook.reason}", ""]
+        if brief.hiring_outlook.basis:
+            lines += ["Decided by code from: " + "; ".join(brief.hiring_outlook.basis) + ".", ""]
+        lines += ["_The outlook is advice inferred from job-posting (demand) data only; there is no data on "
+                  "candidate supply or on how pay compares with the wider market._", ""]
 
     lines += ["## Insights", ""]
     postings = {p.id: p for p in brief.evidence}

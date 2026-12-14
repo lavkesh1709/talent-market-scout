@@ -11,12 +11,13 @@ from conftest import load_fixture
 from fakes import FakeGateway, brief_data, fixture_client, good_draft, intake_result, tool_call
 from talent_scout import config, llm, stats
 from talent_scout.graph import build_graph
-from talent_scout.models import BriefDraft, HiringOutlook, HiringRequest, InsightDraft, PostingSkills, SearchPlan
+from talent_scout.models import BriefDraft, HiringRequest, InsightDraft, PostingSkills, SearchPlan
 from talent_scout.nodes.brief import assemble_brief, brief_input, synthesize_brief
 from talent_scout.nodes.finalize import finalize
 from talent_scout.nodes.validate import (
     allowed_numbers,
     brief_errors,
+    names_other_label,
     sentence_count,
     unknown_numbers,
     validate_brief,
@@ -104,7 +105,7 @@ def test_each_rule_reports_a_clear_error() -> None:
         summary="One long sentence only.",
         insights=[InsightDraft(statement="Demand is 73% higher than last year.", metric_ref="volume")],
         recommended_job_title="Chief Data Wizard",
-        hiring_outlook=HiringOutlook(label="Favourable", reason="Many postings. Few employers."),
+        outlook_reason="Many postings. Few employers.",
     )
     errors = " | ".join(brief_errors(assemble_brief(bad, state), allowed))
     for expected in ("exactly one sentence", "2 to 3 sentences", "3 to 8 insights", "metric_ref 'salary'",
@@ -189,7 +190,7 @@ def run_full_graph(fake: FakeGateway, tmp_path: Path, monkeypatch: pytest.Monkey
 def bad_draft() -> BriefDraft:
     return BriefDraft(summary="Too short.", insights=[InsightDraft(statement="Demand rose 73%.", metric_ref="volume")],
                       recommended_job_title="Chief Data Wizard",
-                      hiring_outlook=HiringOutlook(label="Competitive", reason="Based on posting data only."))
+                      outlook_reason="Based on posting data only.")
 
 
 def test_a_bad_draft_is_caught_and_the_retry_passes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
@@ -356,9 +357,37 @@ def test_each_insight_links_to_the_real_postings_behind_it() -> None:
 def test_the_outlook_labels_are_defined_for_the_model() -> None:
     from talent_scout.prompts import BRIEF_SYSTEM
 
-    # The client's definitions; without them the model once called strong demand "Favourable".
+    # The client's definitions, so the reason explains the label in the client's terms. The label itself
+    # is decided by code: when the model chose, it once called strong demand "Favourable".
     assert "Favourable: plenty of talent relative to demand" in BRIEF_SYSTEM
-    assert "never Favourable" in BRIEF_SYSTEM and "MIDDLE 50%" in BRIEF_SYSTEM
+    assert "ALREADY DECIDED by code" in BRIEF_SYSTEM and "MIDDLE 50%" in BRIEF_SYSTEM
+
+
+def test_the_outlook_label_comes_from_code_not_from_the_model() -> None:
+    use(FakeGateway([]))
+    state = bangalore_state()
+    data = brief_input(state)
+    label = data["outlook"]["label"]
+    brief = assemble_brief(draft_for(state, outlook_reason="Many employers are hiring, based on posting data only."), state)
+    assert brief.hiring_outlook.label == label and brief.hiring_outlook.basis == data["outlook"]["decided_by"]
+    assert "Decided by code from: " in render_markdown(brief)
+
+
+def test_an_outlook_reason_that_argues_for_another_label_or_invents_numbers_is_rejected() -> None:
+    use(FakeGateway([]))
+    state = bangalore_state()
+    allowed = allowed_numbers(brief_input(state))
+    label = brief_input(state)["outlook"]["label"]
+    other = "Hard to fill" if label != "Hard to fill" else "Favourable"
+    reason = f"The market looks {other.lower()} because 87% of roles stay open, based on posting data only."
+    errors = " | ".join(brief_errors(assemble_brief(draft_for(state, outlook_reason=reason), state), allowed))
+    assert "must not suggest another label" in errors and "outlook reason uses '87%'" in errors
+
+
+def test_names_other_label() -> None:
+    assert names_other_label("Hard to fill: roles stay open.", "Competitive")
+    assert not names_other_label("Plenty of talent, and standard pay is competitive.", "Favourable")
+    assert not names_other_label("Many employers compete, based on posting data only.", "Competitive")
 
 
 def test_middle_50_percent_wording_passes_the_number_check() -> None:

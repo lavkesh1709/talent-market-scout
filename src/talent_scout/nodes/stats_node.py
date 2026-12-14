@@ -10,7 +10,8 @@ def compute_stats(state: State) -> dict:
     jobs = state.get("jobs_relevant", [])
     country = state["search_plan"].country_code
     currency = config.COUNTRY_CURRENCY.get(country, "local currency")
-    result = stats.market_stats(jobs, state.get("counts", {}), currency, now=datetime.now(timezone.utc))
+    result = stats.market_stats(jobs, state.get("counts", {}), currency, now=datetime.now(timezone.utc),
+                                market_total=state.get("market_total"))
 
     warnings = stats_warnings(result.n_undated, state["request"].currency, currency, result.n_relevant,
                               state["request"].work_mode)

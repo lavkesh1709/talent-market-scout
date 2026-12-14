@@ -156,20 +156,80 @@ def test_confidence_thresholds_live_in_config() -> None:
     assert (config.SALARY_HIGH_MIN, config.SALARY_MEDIUM_MIN, config.SKILLS_MEDIUM_MIN) == (30, 10, 15)
 
 
-# ---------- 7.5 outlook signals ----------
+# ---------- 7.5 hiring outlook (decided by code) ----------
 
 
 def test_outlook_signals_are_demand_side_numbers() -> None:
-    m = stats.market_stats([job(1, lo=1_000_000, days_old=40), job(2, days_old=5)], {}, "INR", NOW)
-    signals = stats.outlook_signals(m, skill_shares=[0.9, 0.41, 0.4, 0.1], target_postings=100)
+    m = stats.market_stats([job(1, lo=1_000_000, days_old=40), job(2, days_old=5, company="Beta")], {}, "INR", NOW,
+                           market_total=1471)
+    signals = stats.outlook_signals(m, skill_shares=[0.9, 0.41, 0.4, 0.1], window_days=60)
     assert signals == {
-        "relevant_postings": 2,
-        "target_postings": 100,
-        "employer_concentration_top5": 1.0,
-        "share_older_30d": 0.5,
-        "pay_disclosure_share": 0.5,
-        "skills_in_over_40pct_of_postings": 2,  # strictly more than 40%
+        "relevant_postings": 2, "market_total": 1471, "posted_last_14d": 0.5, "employers": 2,
+        "top5_employer_share": 1.0, "older_30d": 0.5,
+        "strict_skills": 2,  # strictly more than 40%
     }
+
+
+def test_long_open_share_is_not_measured_in_a_30_day_search() -> None:
+    # A 30-day search cannot contain postings older than 30 days: 0% there is an artefact, not a finding.
+    m = stats.market_stats([job(1, days_old=5)], {}, "INR", NOW)
+    assert stats.outlook_signals(m, [], window_days=30)["older_30d"] is None
+    assert stats.outlook_signals(m, [], window_days=None)["older_30d"] == 0.0  # no date limit: measured
+
+
+def sig(**changes: object) -> dict:
+    """A quiet market: few postings, few employers, nothing fresh, nothing long open."""
+    base = {"relevant_postings": 10, "market_total": 40, "posted_last_14d": 0.3, "employers": 6,
+            "top5_employer_share": 0.8, "older_30d": 0.1, "strict_skills": 0}
+    return {**base, **changes}
+
+
+def test_a_quiet_market_is_favourable() -> None:
+    label, basis = stats.hiring_outlook(sig())
+    assert label == "Favourable" and basis == ["only 10 relevant postings, 6 employers and no other demand signal"]
+
+
+@pytest.mark.parametrize("changes", [
+    {"relevant_postings": 79},                                         # high demand
+    {"market_total": 1500},                                            # very high demand (one hard signal only)
+    {"relevant_postings": 20, "posted_last_14d": 0.6},                 # current demand
+    {"employers": 12, "top5_employer_share": 0.3},                     # many employers chasing
+    {"older_30d": 0.5},                                                # long open (one hard signal only)
+    {"strict_skills": 2},                                              # neither quiet nor demanding
+])
+def test_any_demand_signal_rules_out_favourable(changes: dict) -> None:
+    assert stats.hiring_outlook(sig(**changes))[0] == "Competitive"
+
+
+def test_the_data_scientist_bangalore_run_is_competitive_not_favourable() -> None:
+    # Real run (2026-12-14): the LLM chose Favourable, citing "0% older than 30 days" from a 30-day search.
+    label, basis = stats.hiring_outlook(sig(relevant_postings=79, market_total=None, posted_last_14d=0.62,
+                                            employers=60, top5_employer_share=0.19, older_30d=None))
+    assert label == "Competitive"
+    assert basis[0] == "79 relevant postings (high demand: 50 or more)"
+    assert "60 employers, the top 5 hold 19% (many employers chasing the same profile)" in basis
+    assert basis[-1].startswith("time-to-hire not measured")
+
+
+@pytest.mark.parametrize("changes", [
+    {"older_30d": 0.45, "strict_skills": 3},
+    {"older_30d": 0.45, "market_total": 2000},
+    {"strict_skills": 4, "market_total": 2000},
+])
+def test_two_hard_signals_make_it_hard_to_fill(changes: dict) -> None:
+    label, basis = stats.hiring_outlook(sig(**changes))
+    assert label == "Hard to fill" and len(basis) >= 2
+
+
+def test_few_fresh_postings_are_not_a_demand_trend() -> None:
+    # 3 new ads, all this week: 100% fresh, but too few to call it demand.
+    assert stats.hiring_outlook(sig(relevant_postings=3, posted_last_14d=1.0))[0] == "Favourable"
+
+
+def test_outlook_thresholds_live_in_config() -> None:
+    assert (config.HIGH_DEMAND_POSTINGS, config.VERY_HIGH_DEMAND_ADS, config.MANY_EMPLOYERS) == (50, 1000, 10)
+    assert (config.FRESH_DEMAND_SHARE, config.SPREAD_TOP5_SHARE, config.LONG_OPEN_SHARE) == (0.5, 0.5, 0.4)
+    assert config.STRICT_SKILLS_MIN == 3
 
 
 # ---------- compute_stats node ----------

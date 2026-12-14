@@ -85,7 +85,7 @@ LLM_MIN_INTERVAL_SECONDS=0   # raise (e.g. 6) if the free tier limits requests p
 ## 3. Architecture
 
 ### 3.1 Design principles
-1. **Code computes, the LLM interprets.** Counts, medians, quartiles, shares, skill frequencies, dedupe, salary normalisation and confidence levels are computed in Python. The LLM does understanding (intake, relevance, skill extraction) and writing (summary, insight wording, outlook reason).
+1. **Code computes, the LLM interprets.** Counts, medians, quartiles, shares, skill frequencies, dedupe, salary normalisation, confidence levels and the hiring outlook label are computed in Python. The LLM does understanding (intake, relevance, skill extraction) and writing (summary, insight wording, outlook reason).
 2. **Decisions are edges.** Every branch and loop (clarify, tool loop, broaden, validate-retry) is a visible node plus conditional edge. Per-batch iteration inside `analyze_batches` is the one deliberate exception (see decision D12).
 3. **Raw postings live in state, not in message history.** Messages carry short summaries only.
 4. **Every failure path ends in a brief or a clear message, never a stack trace.**
@@ -329,7 +329,7 @@ class Brief(BaseModel):                            # final, assembled in code
     run_notes: RunNotes
 ```
 
-Key rule: **the LLM never decides confidence, counts, salary figures or skill lists in the final brief.** It writes wording and picks `metric_ref`, the job title (from candidates) and the outlook label. Code assigns the rest.
+Key rule: **the LLM never decides confidence, counts, salary figures or skill lists in the final brief.** It writes wording (including the outlook reason) and picks `metric_ref` and the job title (from candidates). Code assigns the rest, including the outlook label (section 7.5).
 
 ---
 
@@ -399,7 +399,7 @@ Deterministic ladder, so behaviour is predictable and explainable:
 
 ### 5.11 `synthesize_brief`
 - LLM input: a compact JSON of computed stats, top skills, top titles, assumptions, broaden log, and warnings (never raw postings).
-- LLM output: `BriefDraft` (summary, insight statements with `metric_ref`, recommended job title, hiring outlook label and reason).
+- LLM output: `BriefDraft` (summary, insight statements with `metric_ref`, recommended job title, and `outlook_reason`: one sentence explaining the label code decided).
 - Code assembles `Brief`:
   - confidence, `n_postings`, `evidence_ids` per insight from the rules in section 7.4
   - salary band and `top_skills` from stats
@@ -411,7 +411,7 @@ Deterministic ladder, so behaviour is predictable and explainable:
 ### 5.12 `validate_brief`
 Code only. Collect all errors in `validation_errors`:
 1. Schema valid (Pydantic).
-2. Exactly one hiring outlook, a valid label, and a reason of at most 30 words, one sentence.
+2. Exactly one hiring outlook, a valid label, and a reason of at most 30 words, one sentence, that does not argue for a different label and uses only numbers from the data.
 3. Summary is 2 to 3 sentences.
 4. 3 to 8 insights; each has a valid `metric_ref`; confidence and `n_postings` match code-computed values.
 5. **Number check:** every number in the summary and insight statements that looks like a statistic (a number of 10 or more, any percentage, any currency amount; ignore 4-digit years 2000 to 2100) must appear in the allowed set built from `stats` and skill counts (with rounding and thousands-separator variants, small tolerance). Unknown numbers are errors.
@@ -477,14 +477,25 @@ The author's Adzuna key may be on a very small quota (a 25-call trial before act
 | skills | postings analysed | never above Medium (descriptions are truncated snippets); Medium if >= 15, else Low | | |
 
 ### 7.5 Hiring outlook
-Inferred from **demand-side signals only**, because we have no data about candidate supply. Code computes the signals and passes them to the LLM:
-- relevant postings vs `target_postings`
-- top-5 employer concentration
-- share of postings older than 30 days (long-open roles suggest harder hiring)
-- pay-disclosure share
-- how many skills appear in more than 40% of postings (strictness of requirements)
+Inferred from **demand-side signals only**, because we have no data about candidate supply or about how pay compares with the wider market. **The label is decided by code** (`stats.hiring_outlook`), so the same data always gives the same label; the LLM only writes the one-sentence reason. (Changed after M12: when the LLM chose the label, it called a market with 79 postings, 62% from the last 14 days and 60 employers "Favourable", citing a 0% long-open share that a 30-day search cannot avoid.)
 
-The LLM picks one label and writes a one-sentence reason that cites at least one signal and acknowledges the limitation ("based on posting data only"). The label is advice, not a measurement; the README must say so.
+Each signal tests one phrase of the client's label definitions (thresholds in `config.py`):
+
+| Signal | Test | Definition phrase |
+|---|---|---|
+| High demand | 50 or more relevant postings | "high demand" |
+| Very high demand | Adzuna's `count` (total matching ads, largest search before broadening) is 1,000 or more | "high demand" |
+| Current demand | 50% or more posted in the last 14 days, with at least 15 postings | strong demand |
+| Many employers | 10 or more employers and the top 5 hold at most 50% | "many employers chasing the same profile" |
+| Long open | 40% or more older than 30 days; **not measured** when the search window is 30 days or less | "long time-to-hire" |
+| Demanding profile | 3 or more skills each in over 40% of postings (weak: snippets under-count skills) | "scarce talent" (proxy) |
+
+Rule:
+- **Hard to fill** if at least 2 of: long open, demanding profile, very high demand.
+- **Favourable** if no demand signal at all (not high, very high or current demand, not many employers, not long open) and at most 1 skill in over 40% of postings.
+- **Competitive** otherwise, including mixed signals.
+
+The brief shows the signals that decided the label (`HiringOutlook.basis`). The reason must cite a signal, say it is based on posting data only, and not argue for another label. The label is advice, not a measurement; the README must say so. "Standard pay is competitive" and "premium pay" cannot be tested without a pay benchmark.
 
 ---
 

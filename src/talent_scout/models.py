@@ -135,6 +135,11 @@ class MarketStats(BaseModel):
         default=None, description="Share of dated postings older than 30 days, 0 to 1 (long-open roles)"
     )
     n_undated: int = Field(default=0, description="Relevant postings without a usable date, excluded from recency stats")
+    # Outlook signals (section 7.5): how many employers compete, and the market size Adzuna reports.
+    n_employers: int = Field(default=0, description="Different employers among the relevant postings")
+    market_total: int | None = Field(
+        default=None, description="Adzuna's `count` (matching ads) for the largest search before any broadening"
+    )
     top_titles: list[tuple[str, int]] = Field(description="Most common posting titles with counts, most first")
     salary: SalaryStats = Field(description="Salary statistics")
 
@@ -204,10 +209,11 @@ class EvidencePosting(BaseModel):
 
 
 class HiringOutlook(BaseModel):
-    label: OutlookLabel = Field(description="Exactly one outlook label")
+    label: OutlookLabel = Field(description="Exactly one outlook label; decided by code from the signals (section 7.5)")
     reason: str = Field(
         description="One sentence, at most 30 words, citing at least one signal and saying it is based on posting data only"
     )
+    basis: list[str] = Field(default_factory=list, description="The signals that decided the label; written by code")
 
 
 class SalaryBand(BaseModel):
@@ -244,7 +250,10 @@ class BriefDraft(BaseModel):
     summary: str = Field(description="2 to 3 sentences for a client, using only numbers from the input JSON")
     insights: list[InsightDraft] = Field(description="3 to 8 insights")
     recommended_job_title: str = Field(description="One title copied exactly from top_titles")
-    hiring_outlook: HiringOutlook = Field(description="Exactly one hiring outlook")
+    outlook_reason: str = Field(
+        description="One sentence, at most 30 words, explaining why the market gets outlook.label (already decided "
+        "by code): cite at least one value from outlook.signals and say it is based on posting data only"
+    )
 
 
 class Brief(BaseModel):
