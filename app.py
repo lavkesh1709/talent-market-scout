@@ -126,8 +126,22 @@ def plan_screen(plan: dict) -> None:
             st.rerun()
 
 
+# Colour of the outlook box: green, amber, red. Same three labels as the Brief model.
+OUTLOOK_BOX = {"Favourable": st.success, "Competitive": st.warning, "Hard to fill": st.error}
+
+
+def outlook_box(brief: Any) -> None:
+    """Show the hiring outlook at the top, so it is not lost inside the brief text."""
+    outlook = brief.hiring_outlook
+    if outlook is None:  # insufficient data: the brief deliberately has no outlook (D8)
+        st.info("No hiring outlook: too few relevant postings to judge this market.")
+    else:
+        OUTLOOK_BOX[outlook.label](f"**Hiring outlook: {outlook.label}**  \n{outlook.reason}")
+
+
 def brief_screen(result: dict) -> None:
     brief = result["final_brief"]
+    outlook_box(brief)
     st.markdown(result["markdown"])
     left, right = st.columns(2)
     left.download_button("Download brief.json", brief.model_dump_json(indent=2), file_name="brief.json")

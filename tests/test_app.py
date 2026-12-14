@@ -80,6 +80,7 @@ def test_ambiguous_request_through_both_pauses_to_a_brief(wired: list, monkeypat
     submit(at, "Run the search")
     assert len(wired) == 1
     assert any("Market brief: Data Analyst in Bangalore" in m.value for m in at.markdown)
+    assert "Hiring outlook: Competitive" in at.warning[0].value  # amber box at the top of the brief
     assert [b.label for b in at.get("download_button")] == ["Download brief.json", "Download brief.md"]
     notes = at.session_state["result"]["final_brief"].run_notes.questions_asked
     assert [qa.answer for qa in notes] == ["data analyst", "Bangalore", "approved"]
