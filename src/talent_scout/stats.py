@@ -284,8 +284,15 @@ SKILL_ALIASES = {
     "gcp": "GCP", "google cloud": "GCP", "google cloud platform": "GCP",
     "azure": "Azure", "microsoft azure": "Azure",
     "ml": "Machine Learning", "machine learning": "Machine Learning",
+    # Seen in a live "Data Scientist, London" run: "AI" and "Artificial Intelligence" were counted apart.
+    "ai": "Artificial Intelligence", "artificial intelligence": "Artificial Intelligence",
+    "nlp": "Natural Language Processing", "natural language processing": "Natural Language Processing",
+    "genai": "Generative AI", "gen ai": "Generative AI", "generative ai": "Generative AI",
+    "llm": "Large Language Models", "llms": "Large Language Models",
+    "large language model": "Large Language Models", "large language models": "Large Language Models",
     "golang": "Go", "go": "Go",
     "c#": "C#", "csharp": "C#", ".net": ".NET", "dotnet": ".NET",
+    "net": ".NET", "net core": ".NET Core", ".net core": ".NET Core",  # the model sometimes drops the dot
     "ci/cd": "CI/CD", "cicd": "CI/CD",
     "tableau": "Tableau", "r": "R", "sas": "SAS", "spark": "Spark", "apache spark": "Spark", "pyspark": "PySpark",
 }

@@ -13,6 +13,7 @@ Single-user local tool: the LLM gateway and Adzuna client are process-wide, like
 import contextlib
 import io
 import uuid
+from typing import Any
 
 import streamlit as st
 from langgraph.types import Command
@@ -53,15 +54,31 @@ def start(request: str, settings: Settings) -> None:
     advance({"raw_request": request})
 
 
+class LiveLog(io.StringIO):
+    """Collects the agent's status lines and shows them on the page as they are printed,
+    so a 1 to 3 minute run never looks frozen."""
+
+    def __init__(self, placeholder: Any) -> None:
+        super().__init__()
+        self.placeholder = placeholder
+
+    def write(self, text: str) -> int:
+        written = super().write(text)
+        if "\n" in text:  # one refresh per finished line
+            self.placeholder.code(self.getvalue(), language=None)
+        return written
+
+
 def advance(value: object) -> None:
     """One graph step: run until the next pause or the end; keep the node status lines as a log."""
     s = st.session_state
-    log = io.StringIO()
-    try:
-        with st.spinner("The agent is working (20 seconds to 2 minutes)..."), contextlib.redirect_stdout(log):
-            s.result = s.graph.invoke(value, s.config)
-    except LLMError as exc:  # quota or provider problem: a clear message, never a stack trace
-        s.error = str(exc)
+    with st.status("The agent is working (usually 1 to 3 minutes)...", expanded=True):
+        log = LiveLog(st.empty())
+        try:
+            with contextlib.redirect_stdout(log):
+                s.result = s.graph.invoke(value, s.config)
+        except LLMError as exc:  # quota or provider problem: a clear message, never a stack trace
+            s.error = str(exc)
     s.log += log.getvalue()
     if s.error or "__interrupt__" not in (s.result or {}):
         adzuna_tool.close_client()
