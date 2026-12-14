@@ -139,8 +139,9 @@ def split_implausible(values: list[float], currency: str) -> tuple[list[float], 
     return kept, len(values) - len(kept)
 
 
-def salary_stats(jobs: list[Job], currency: str) -> SalaryStats:
-    """Salary from real (employer-stated) figures only; Adzuna's predicted salaries are excluded and counted."""
+def clean_salaries(jobs: list[Job], currency: str) -> tuple[list[float], int, int, int]:
+    """(kept yearly salaries, outliers dropped, not-annual left out, predicted excluded).
+    Real (employer-stated) figures only; Adzuna's predicted salaries are excluded and counted."""
     predicted = [j for j in jobs if j.salary_is_predicted is True and has_salary(j)]
     real = [j for j in jobs if j.salary_is_predicted is not True and has_salary(j)]
     values: list[float] = []
@@ -151,6 +152,16 @@ def salary_stats(jobs: list[Job], currency: str) -> SalaryStats:
     # Before outlier removal, so a cluster of hourly rates cannot become the median.
     values, not_annual = split_implausible(values, currency)
     kept, dropped = remove_outliers(values)
+    return kept, dropped, not_annual, len(predicted)
+
+
+def disclosed_salaries(jobs: list[Job], currency: str) -> list[float]:
+    """The salaries behind every salary figure in the brief; the budget check compares with these too."""
+    return clean_salaries(jobs, currency)[0]
+
+
+def salary_stats(jobs: list[Job], currency: str) -> SalaryStats:
+    kept, dropped, not_annual, n_predicted = clean_salaries(jobs, currency)
     return SalaryStats(
         currency=currency,
         median=_round(median(kept)),
@@ -158,7 +169,7 @@ def salary_stats(jobs: list[Job], currency: str) -> SalaryStats:
         p75=_round(percentile(kept, 75)),
         n_disclosed=len(kept),
         n_dropped_outliers=dropped,
-        n_predicted_excluded=len(predicted),
+        n_predicted_excluded=n_predicted,
         n_not_annual=not_annual,
         disclosure_share=share(len(kept), len(jobs)),
     )
@@ -269,6 +280,10 @@ def outlook_signals(stats: MarketStats, skill_shares: list[float], window_days: 
         "top5_employer_share": stats.employer_concentration_top5,
         "older_30d": stats.share_older_30d if can_see_long_open else None,
         "strict_skills": sum(s > config.STRICT_SKILL_SHARE for s in skill_shares),
+        # The user's budget against disclosed pay: the only pay-competitiveness signal we can measure.
+        "budget_position": stats.budget.position if stats.budget else "not compared",
+        "budget_yearly": stats.budget.yearly if stats.budget else None,
+        "budget_n": stats.budget.n_compared if stats.budget else 0,
     }
 
 
@@ -276,9 +291,10 @@ def hiring_outlook(sig: dict[str, Any]) -> tuple[OutlookLabel, list[str]]:
     """Pick the outlook label from the signals, and say which signals decided it.
 
     Each test maps one phrase of the client's definitions to data:
-    - Hard to fill ("scarce talent or high demand; long time-to-hire"): at least 2 of
-      roles staying open, a demanding skill profile, very high demand.
-    - Favourable ("plenty of talent relative to demand"): no demand signal at all.
+    - Hard to fill ("scarce talent or high demand; long time-to-hire or premium pay"): at least 2 of
+      roles staying open, a demanding skill profile, very high demand, a budget below most disclosed pay.
+    - Favourable ("plenty of talent relative to demand; standard pay is competitive"): no demand signal,
+      and no budget below the median.
     - Competitive ("many employers chasing the same profile"): everything else, including mixed signals.
     """
     n, total, fresh, older = sig["relevant_postings"], sig["market_total"], sig["posted_last_14d"], sig["older_30d"]
@@ -289,6 +305,11 @@ def hiring_outlook(sig: dict[str, Any]) -> tuple[OutlookLabel, list[str]]:
     many_employers = sig["employers"] >= config.MANY_EMPLOYERS and sig["top5_employer_share"] <= config.SPREAD_TOP5_SHARE
     long_open = older is not None and older >= config.LONG_OPEN_SHARE
     strict = sig["strict_skills"] >= config.STRICT_SKILLS_MIN
+    # Budget signals count only with enough salaries to compare (the Medium salary-confidence bar).
+    pay_known = sig.get("budget_n", 0) >= config.SALARY_MEDIUM_MIN
+    position = sig.get("budget_position", "not compared")
+    budget_low = pay_known and position == "below the middle 50%"  # "premium pay" would be needed
+    budget_under_median = pay_known and position in ("below the middle 50%", "lower half")
 
     fired = [text for on, text in [
         (high_demand, f"{n} relevant postings (high demand: {config.HIGH_DEMAND_POSTINGS} or more)"),
@@ -299,11 +320,14 @@ def hiring_outlook(sig: dict[str, Any]) -> tuple[OutlookLabel, list[str]]:
                          "(many employers chasing the same profile)"),
         (long_open, f"{_pct(older)}% open longer than {config.LONG_OPEN_DAYS} days (long time-to-hire)"),
         (strict, f"{sig['strict_skills']} skills each asked for in over 40% of postings (demanding profile)"),
+        (budget_low, f"the budget is below the middle 50% of {sig.get('budget_n', 0)} disclosed salaries "
+                     "(premium pay needed)"),
     ] if on]
 
-    if long_open + strict + very_high_demand >= 2:
+    if long_open + strict + very_high_demand + budget_low >= 2:
         label: OutlookLabel = "Hard to fill"
-    elif not (high_demand or very_high_demand or fresh_demand or many_employers or long_open) and sig["strict_skills"] <= 1:
+    elif (not (high_demand or very_high_demand or fresh_demand or many_employers or long_open)
+          and sig["strict_skills"] <= 1 and not budget_under_median):
         label = "Favourable"
         fired = [f"only {n} relevant postings, {sig['employers']} employers and no other demand signal"]
     else:

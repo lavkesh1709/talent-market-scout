@@ -61,6 +61,7 @@ CASES = [
     Case("vague answers", "Engineer, Texas", ["not sure", "anything"], expect_pause=True),
     Case("very niche, broaden", "Underwater Welder, Pune", expect_broaden=True),
     Case("small town", "Data Analyst, Shimla"),
+    Case("budget and experience", "Data Analyst, Bangalore, 1 year experience, 12 LPA CTC", expect_status="ok"),
 ]
 
 

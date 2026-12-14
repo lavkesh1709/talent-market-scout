@@ -396,3 +396,17 @@ def test_middle_50_percent_wording_passes_the_number_check() -> None:
     allowed = allowed_numbers(brief_input(bangalore_state()))
     text = "The middle 50% of disclosed salaries fall between 151,500 USD and 192,875 USD a year."
     assert [tok for tok, _ in unknown_numbers(text, allowed) if tok == "50%"] == []
+
+
+def test_a_budget_appears_in_the_data_the_checker_and_the_markdown() -> None:
+    from talent_scout.budget import budget_check
+
+    use(FakeGateway([]))
+    state = bangalore_state()
+    salaries = stats.disclosed_salaries(state["jobs_relevant"], "INR")
+    state["stats"].budget = budget_check("12 LPA", "INR", salaries)
+    data = brief_input(state)
+    assert data["budget"]["as_written"] == "12 LPA" and data["budget"]["yearly"] == 1_200_000
+    assert 1_200_000 in allowed_numbers(data)  # the model may quote the budget
+    md = render_markdown(assemble_brief(draft_for(state), state))
+    assert "- **Budget check:** Your budget of 1,200,000 INR a year ('12 LPA')" in md

@@ -1,6 +1,7 @@
 """Brief -> Markdown, rendered by code from the JSON (D16), never by a second LLM call,
 so the Markdown can never disagree with brief.json."""
 
+from talent_scout.budget import describe as describe_budget
 from talent_scout.models import Brief, EvidencePosting, MarketStats, RunNotes, SkillCount
 
 
@@ -34,8 +35,10 @@ def render_markdown(brief: Brief) -> str:
         lines += ["## Recommendations", "",
                   f"- **Job title to advertise:** {rec.job_title}",
                   f"- **Salary band:** {pay}",
-                  f"- **Skills to ask for:** {', '.join(rec.top_skills) if rec.top_skills else 'none seen in 2 or more postings'}",
-                  ""]
+                  f"- **Skills to ask for:** {', '.join(rec.top_skills) if rec.top_skills else 'none seen in 2 or more postings'}"]
+        if brief.stats and brief.stats.budget:
+            lines.append(f"- **Budget check:** {describe_budget(brief.stats.budget)}")
+        lines.append("")
 
     if brief.stats:
         lines += render_stats(brief.stats, brief.skill_counts, brief.run_notes.postings_analysed)

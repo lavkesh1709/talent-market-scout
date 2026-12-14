@@ -3,6 +3,7 @@
 from datetime import datetime, timezone
 
 from talent_scout import config, stats
+from talent_scout.budget import budget_check
 from talent_scout.state import State
 
 
@@ -12,6 +13,8 @@ def compute_stats(state: State) -> dict:
     currency = config.COUNTRY_CURRENCY.get(country, "local currency")
     result = stats.market_stats(jobs, state.get("counts", {}), currency, now=datetime.now(timezone.utc),
                                 market_total=state.get("market_total"))
+    # The user's budget, if any, against the same disclosed salaries as the salary figures (budget.py).
+    result.budget = budget_check(state["request"].budget_text, currency, stats.disclosed_salaries(jobs, currency))
 
     warnings = stats_warnings(result.n_undated, state["request"].currency, currency, result.n_relevant,
                               state["request"].work_mode)
@@ -22,6 +25,8 @@ def compute_stats(state: State) -> dict:
     print(f"-> compute_stats: {result.n_relevant} relevant, {s.n_disclosed} real salaries ({salary_text}), "
           f"{s.n_predicted_excluded} predicted excluded")
     update: dict = {"stats": result}
+    if result.budget and result.budget.yearly is not None:
+        update["assumptions"] = [f"Read the budget '{result.budget.text}' as {result.budget.yearly:,.0f} {currency} a year"]
     if warnings:
         update["errors"] = warnings
     return update
