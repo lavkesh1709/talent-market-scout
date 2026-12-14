@@ -2,13 +2,13 @@
   "status": "ok",
   "role": "Data Analyst",
   "location": "Bangalore",
-  "summary": "We analyzed 56 relevant postings for Data Analyst in Bangalore. Pay is rarely disclosed in these postings, appearing in only 11 percent of them. The main takeaway is that demand is present with 48 employers competing for talent.",
+  "summary": "There are 51 relevant Data Analyst postings from 45 employers in the last 60 days. The median salary is 1,100,000 INR a year, though pay is rarely disclosed in these postings. This market is competitive, suggesting you should prioritize strong employer branding and competitive compensation to attract top talent.",
   "insights": [
     {
-      "statement": "There are 56 relevant postings found in this market.",
+      "statement": "There are 51 relevant postings from 45 employers in the last 60 days.",
       "metric_ref": "volume",
       "confidence": "High",
-      "n_postings": 56,
+      "n_postings": 51,
       "evidence_ids": [
         "5955041425",
         "5983734064",
@@ -16,21 +16,10 @@
       ]
     },
     {
-      "statement": "46 percent of postings were posted in the last 14 days.",
-      "metric_ref": "recency",
-      "confidence": "High",
-      "n_postings": 56,
-      "evidence_ids": [
-        "6002220974",
-        "6002207421",
-        "6001461608"
-      ]
-    },
-    {
-      "statement": "Eurofins GSC IT DC leads employers by posting 3 of the relevant roles.",
+      "statement": "Eurofins GSC IT DC leads hiring with 3 of the 51 relevant roles.",
       "metric_ref": "employers",
       "confidence": "High",
-      "n_postings": 56,
+      "n_postings": 51,
       "evidence_ids": [
         "5969568911",
         "5988869393",
@@ -38,7 +27,18 @@
       ]
     },
     {
-      "statement": "Pay is rarely disclosed in these postings, with only 6 salaries available.",
+      "statement": "SQL is the most requested skill, appearing in 6 of 51 postings.",
+      "metric_ref": "skills",
+      "confidence": "Medium",
+      "n_postings": 51,
+      "evidence_ids": [
+        "5955041425",
+        "5983734064",
+        "6000805227"
+      ]
+    },
+    {
+      "statement": "The median salary is 1,100,000 INR a year with the middle 50% between 950,000 INR and 1,362,500 INR, though pay is rarely disclosed in these postings.",
       "metric_ref": "salary",
       "confidence": "Low",
       "n_postings": 6,
@@ -49,25 +49,14 @@
       ]
     },
     {
-      "statement": "SQL appears in 7 of 56 postings.",
-      "metric_ref": "skills",
-      "confidence": "Medium",
-      "n_postings": 56,
-      "evidence_ids": [
-        "5955041425",
-        "5983734064",
-        "6000805227"
-      ]
-    },
-    {
-      "statement": "Pay transparency is low as only 11 percent of postings disclose salary.",
-      "metric_ref": "pay_transparency",
+      "statement": "49% of postings were published in the last 14 days.",
+      "metric_ref": "recency",
       "confidence": "High",
-      "n_postings": 56,
+      "n_postings": 51,
       "evidence_ids": [
-        "5955041425",
-        "5987233012",
-        "5997996462"
+        "6002220974",
+        "6001461608",
+        "6001429083"
       ]
     }
   ],
@@ -82,21 +71,23 @@
     },
     "top_skills": [
       "SQL",
+      "Business Intelligence",
+      "Artificial Intelligence",
       "Power BI"
     ]
   },
   "hiring_outlook": {
     "label": "Competitive",
-    "reason": "Based on posting data only, this market is competitive due to 56 relevant postings and 48 employers.",
+    "reason": "The market is competitive due to 51 relevant postings and 45 employers competing for talent, based on posting data only.",
     "basis": [
-      "56 relevant postings (high demand: 50 or more)",
-      "48 employers, the top 5 hold 20% (many employers chasing the same profile)"
+      "51 relevant postings (high demand: 50 or more)",
+      "45 employers, the top 5 hold 22% (many employers chasing the same profile)"
     ]
   },
   "stats": {
     "n_found": 156,
     "n_unique": 146,
-    "n_relevant": 56,
+    "n_relevant": 51,
     "top_employers": [
       [
         "Eurofins GSC IT DC",
@@ -115,17 +106,18 @@
         2
       ],
       [
-        "Revantage",
+        "HyrHub",
         2
       ]
     ],
-    "employer_concentration_top5": 0.196,
-    "median_age_days": 17.7,
-    "share_posted_last_14d": 0.464,
-    "share_older_30d": 0.339,
+    "employer_concentration_top5": 0.216,
+    "median_age_days": 15.1,
+    "share_posted_last_14d": 0.49,
+    "share_older_30d": 0.333,
     "n_undated": 0,
-    "n_employers": 48,
+    "n_employers": 45,
     "market_total": 295,
+    "budget": null,
     "top_titles": [
       [
         "Data Analyst",
@@ -137,10 +129,6 @@
       ],
       [
         "Sr. Data Analyst",
-        2
-      ],
-      [
-        "Analyst Planview Platform Data & Reporting",
         2
       ],
       [
@@ -166,6 +154,10 @@
       [
         "AI Data Analyst",
         1
+      ],
+      [
+        "Clinical Data Analyst",
+        1
       ]
     ],
     "salary": {
@@ -178,84 +170,84 @@
       "n_dropped_outliers": 0,
       "n_predicted_excluded": 0,
       "n_not_annual": 0,
-      "disclosure_share": 0.107
+      "disclosure_share": 0.118
     }
   },
   "skill_counts": [
     {
       "skill": "SQL",
-      "count": 7,
-      "share": 0.125
+      "count": 6,
+      "share": 0.118
+    },
+    {
+      "skill": "Business Intelligence",
+      "count": 4,
+      "share": 0.078
+    },
+    {
+      "skill": "Artificial Intelligence",
+      "count": 3,
+      "share": 0.059
     },
     {
       "skill": "Power BI",
       "count": 2,
-      "share": 0.036
+      "share": 0.039
     },
     {
       "skill": "Azure",
       "count": 1,
-      "share": 0.018
+      "share": 0.02
+    },
+    {
+      "skill": "BI",
+      "count": 1,
+      "share": 0.02
     },
     {
       "skill": "BigQuery",
       "count": 1,
-      "share": 0.018
+      "share": 0.02
+    },
+    {
+      "skill": "data warehousing",
+      "count": 1,
+      "share": 0.02
     },
     {
       "skill": "Databricks",
       "count": 1,
-      "share": 0.018
+      "share": 0.02
     },
     {
       "skill": "DAX",
       "count": 1,
-      "share": 0.018
+      "share": 0.02
     },
     {
       "skill": "ELT",
       "count": 1,
-      "share": 0.018
+      "share": 0.02
     },
     {
       "skill": "ERP",
       "count": 1,
-      "share": 0.018
+      "share": 0.02
     },
     {
       "skill": "ETL",
       "count": 1,
-      "share": 0.018
+      "share": 0.02
     },
     {
       "skill": "GCP",
       "count": 1,
-      "share": 0.018
+      "share": 0.02
     },
     {
       "skill": "GIS",
       "count": 1,
-      "share": 0.018
-    },
-    {
-      "skill": "PL/SQL",
-      "count": 1,
-      "share": 0.018
-    },
-    {
-      "skill": "Power Query",
-      "count": 1,
-      "share": 0.018
-    },
-    {
-      "skill": "PySpark",
-      "count": 1,
-      "share": 0.018
-    },
-    {
-      "skill": "Python",
-      "count": 1,
-      "share": 0.018
+      "share": 0.02
     }
   ],
   "evidence": [
@@ -278,24 +270,6 @@
       "url": "https://www.adzuna.in/details/5969568911"
     },
     {
-      "id": "6002220974",
-      "title": "Data Analyst",
-      "company": "Target",
-      "url": "https://www.adzuna.in/details/6002220974"
-    },
-    {
-      "id": "6002207421",
-      "title": "Analyst Planview Platform Data & Reporting",
-      "company": "Magna International, Inc",
-      "url": "https://www.adzuna.in/details/6002207421"
-    },
-    {
-      "id": "6001461608",
-      "title": "Data Analyst",
-      "company": "Cisco",
-      "url": "https://www.adzuna.in/details/6001461608"
-    },
-    {
       "id": "5988869393",
       "title": "Senior Data Analyst",
       "company": "Eurofins GSC IT DC",
@@ -306,6 +280,12 @@
       "title": "BI/Data Analyst - Power Platform",
       "company": "Eurofins GSC IT DC",
       "url": "https://www.adzuna.in/details/5988869388"
+    },
+    {
+      "id": "6000805227",
+      "title": "Data Analyst",
+      "company": "Kyndryl",
+      "url": "https://www.adzuna.in/details/6000805227"
     },
     {
       "id": "5987233012",
@@ -320,10 +300,22 @@
       "url": "https://www.adzuna.in/details/5997996462"
     },
     {
-      "id": "6000805227",
+      "id": "6002220974",
       "title": "Data Analyst",
-      "company": "Kyndryl",
-      "url": "https://www.adzuna.in/details/6000805227"
+      "company": "Target",
+      "url": "https://www.adzuna.in/details/6002220974"
+    },
+    {
+      "id": "6001461608",
+      "title": "Data Analyst",
+      "company": "Cisco",
+      "url": "https://www.adzuna.in/details/6001461608"
+    },
+    {
+      "id": "6001429083",
+      "title": "Senior Analyst/Associate - Data Analyst",
+      "company": "Future Standard",
+      "url": "https://www.adzuna.in/details/6001429083"
     }
   ],
   "run_notes": {
@@ -336,16 +328,18 @@
     "assumptions": [
       "Searched postings from the last 60 days",
       "Searched any work mode",
-      "Salary in local currency INR"
+      "Searched salary in local currency"
     ],
     "postings_found": 156,
     "postings_after_dedupe": 146,
-    "postings_relevant": 56,
-    "postings_analysed": 56,
+    "postings_relevant": 51,
+    "postings_analysed": 51,
     "broaden_steps": [],
     "batches_failed": 0,
-    "llm_calls": 11,
+    "llm_calls": 10,
     "adzuna_calls": 0,
-    "warnings": []
+    "warnings": [
+      "The fallback model google_genai:gemini-3.1-flash-lite answered 5 request(s)."
+    ]
   }
 }

@@ -425,6 +425,8 @@ Code only. Collect all errors in `validation_errors`:
 7. If `n_disclosed < 10`, the salary insight must mention that pay is rarely disclosed (check for a keyword) and its confidence must be Low.
 8. If the run had broadening or sampling, the summary or run notes mention it.
 
+- Added after reviewing samples against the assignment ("briefs are specific"): a salary insight must state the median (any of '1,100,000', '11 lakh', '1.1 million'); with fewer than 10 salaries, "rarely disclosed" goes in the salary insight and a separate pay_transparency insight is rejected as a repeat. Code writes "N percent" as "N%".
+
 ### 5.13 `finalize` and `finalize_no_data`
 - `finalize`: if errors remain after `MAX_BRIEF_ATTEMPTS`, still output the best brief with the unresolved errors added to `run_notes.warnings`. Render Markdown from the JSON **in code** (no second LLM call). Write `outputs/<thread_id>/brief.json` and `brief.md`.
 - `finalize_no_data` (zero relevant postings after retries): return a brief with `status = "insufficient_data"`, no outlook, no recommendations, and a clear explanation. Distinguish "API unavailable" (errors present) from "no results" (no errors). See decision D8.

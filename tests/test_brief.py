@@ -18,6 +18,7 @@ from talent_scout.nodes.validate import (
     allowed_numbers,
     brief_errors,
     names_other_label,
+    states_value,
     sentence_count,
     unknown_numbers,
     validate_brief,
@@ -410,3 +411,39 @@ def test_a_budget_appears_in_the_data_the_checker_and_the_markdown() -> None:
     assert 1_200_000 in allowed_numbers(data)  # the model may quote the budget
     md = render_markdown(assemble_brief(draft_for(state), state))
     assert "- **Budget check:** Your budget of 1,200,000 INR a year ('12 LPA')" in md
+
+
+# ---------- specific findings (assignment: "briefs are specific") ----------
+
+
+def test_a_salary_insight_without_the_median_is_rejected() -> None:
+    use(FakeGateway([]))
+    state = bangalore_state()
+    allowed = allowed_numbers(brief_input(state))
+    vague = draft_for(state, insights=[
+        InsightDraft(statement="There are 49 relevant postings.", metric_ref="volume"),
+        InsightDraft(statement="Pay is rarely disclosed in these postings.", metric_ref="salary"),
+        InsightDraft(statement="SQL appears in 49 postings.", metric_ref="skills")])
+    errors = " | ".join(brief_errors(assemble_brief(vague, state), allowed))
+    assert "The salary insight must state the median" in errors
+
+
+def test_few_salaries_need_no_separate_pay_transparency_insight() -> None:
+    use(FakeGateway([]))
+    state = bangalore_state()
+    good = draft_for(state)
+    repeated = good.model_copy(update={"insights": [*good.insights, InsightDraft(
+        statement="Only a few postings state pay.", metric_ref="pay_transparency")]})
+    errors = " | ".join(brief_errors(assemble_brief(repeated, state), allowed_numbers(brief_input(state))))
+    assert "drop the pay_transparency insight" in errors
+
+
+def test_states_value_reads_units() -> None:
+    assert states_value("median 1,100,000 INR", 1_100_000) and states_value("about 11 lakh a year", 1_100_000)
+    assert states_value("1.1 million", 1_100_000) and not states_value("1,450,000 INR", 1_100_000)
+
+
+def test_percent_words_become_percent_signs() -> None:
+    from talent_scout.nodes.brief import with_separators
+
+    assert with_separators("46 percent of postings, 11 per cent disclose pay") == "46% of postings, 11% disclose pay"

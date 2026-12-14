@@ -97,7 +97,7 @@ def brief_input(state: State) -> dict[str, Any]:
                     "posted_last_14_days_pct": pct(s.share_posted_last_14d),
                     "long_open_days": config.LONG_OPEN_DAYS, "older_than_30_days_pct": pct(s.share_older_30d),
                     "postings_without_date": s.n_undated},
-        "employers": {"top5": [{"name": n, "postings": c} for n, c in s.top_employers],
+        "employers": {"count": s.n_employers, "top5": [{"name": n, "postings": c} for n, c in s.top_employers],
                       "top5_share_pct": pct(s.employer_concentration_top5)},
         "salary": {"currency": s.salary.currency, "period": "year", "n_disclosed": s.salary.n_disclosed,
                    "disclosed_pct": pct(s.salary.disclosure_share), "median": whole(s.salary.median),
@@ -173,9 +173,14 @@ def assemble_brief(draft: BriefDraft, state: State) -> Brief:
 _BARE_NUMBER = re.compile(r"(?<![\d.,])\d{5,}(?![\d.,])")
 
 
+_PERCENT_WORD = re.compile(r"(\d)\s?(?:percent|per cent)\b", re.IGNORECASE)
+
+
 def with_separators(text: str) -> str:
-    """Write plain numbers of 10,000 or more with thousands separators ("169050" -> "169,050").
-    Formatting is done by code so it never depends on the model; years (4 digits) are untouched."""
+    """Consistent number style, done by code so it never depends on the model: plain numbers of
+    10,000 or more get thousands separators ("169050" -> "169,050"; years are untouched), and
+    "46 percent" becomes "46%" like every other percentage in the brief."""
+    text = _PERCENT_WORD.sub(r"\1%", text)
     return _BARE_NUMBER.sub(lambda m: f"{int(m.group()):,}", text)
 
 

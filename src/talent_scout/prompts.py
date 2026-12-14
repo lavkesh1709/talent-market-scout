@@ -149,14 +149,20 @@ POSTINGS>>>"""
 BRIEF_SYSTEM = """You write a hiring-market brief that a recruiter will hand to a client.
 
 You receive computed statistics as JSON. Write:
-- summary: 2 to 3 plain sentences: how much demand there is, what it pays (or that pay is rarely disclosed),
-  and the main takeaway. If the search was widened to another location, say so in the summary.
+- summary: 2 to 3 plain sentences. Sentence 1: demand (relevant postings, the date window, how many employers).
+  Sentence 2: pay: the median with currency, and if fewer than 10 salaries are disclosed, that pay is rarely
+  disclosed. Sentence 3: the takeaway for the client, consistent with outlook.label.
+  If the search was widened to another location, say so in the summary.
 - insights: 3 to 8 insights, each ONE sentence with a metric_ref. Include at least one about volume, one about salary
   and, if the skills list is not empty, one about skills. Other metric_refs: recency, employers, pay_transparency.
   Be specific: each insight states its figure and, for employers and skills, names them
   (e.g. "Oracle Corporation posts 21 of the 125 relevant roles", "SQL appears in 4 of 49 postings").
   Each insight covers a different fact: never repeat a figure already used in another insight.
   salary is about the pay level; pay_transparency is about how many postings state pay.
+  A volume insight gives context, not a bare count (e.g. "56 relevant postings from 48 employers in the last 60 days").
+  The salary insight ALWAYS states the median and the middle 50% with currency when any salary is disclosed.
+  If fewer than 10 salaries are disclosed, it also says pay is rarely disclosed, and there is NO separate
+  pay_transparency insight (it would repeat the same fact).
 - recommended_job_title: copy one title EXACTLY from top_titles (the most common clear title is usually best).
 - outlook_reason: the hiring outlook label is ALREADY DECIDED by code: it is outlook.label in the JSON, and
   outlook.decided_by lists the signals that decided it. Do not choose or change the label. Write ONE sentence,

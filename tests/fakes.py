@@ -158,7 +158,13 @@ def good_draft(data: dict) -> BriefDraft:
     widened = any("widened location" in s for s in data["search"]["broadening_steps"])
     summary = f"We found {posts['relevant']} relevant postings for this role."
     summary += " The search was widened to the whole country." if widened else " Demand is steady."
-    pay = "Pay is rarely disclosed in these postings." if salary["n_disclosed"] < 10 else "Pay is often disclosed."
+    if salary["median"] is None:
+        pay = "Pay is rarely disclosed in these postings."
+    else:  # a specific pay finding states the median and the middle 50% (validator rule 7b)
+        pay = (f"The median disclosed salary is {salary['median']:,} {salary['currency']} a year, middle 50% "
+               f"{salary['p25']:,} to {salary['p75']:,}.")
+        if salary["n_disclosed"] < 10:
+            pay += " Pay is rarely disclosed in these postings."
     return BriefDraft(
         summary=summary,
         insights=[

@@ -81,6 +81,17 @@ def brief_errors(brief: Brief, allowed: set[float], widened_to: str | None = Non
                 if insight.confidence != "Low":
                     errors.append("The salary insight must have Low confidence.")
 
+    # 7b. The pay finding must state the pay (assignment: "briefs are specific"). Live sample: the salary
+    # insight said only "pay is rarely disclosed, with 6 salaries", and the median never appeared.
+    salary_insights = [i.statement for i in brief.insights if i.metric_ref == "salary"]
+    if s.salary.median is not None and salary_insights and not any(states_value(t, s.salary.median) for t in salary_insights):
+        errors.append(f"The salary insight must state the median ({s.salary.median:,.0f} {s.salary.currency} a year) "
+                      "and the middle 50%.")
+    # 7c. With few salaries, "rarely disclosed" belongs in the salary insight; a second insight would repeat it.
+    if s.salary.n_disclosed < config.SALARY_MEDIUM_MIN and {"salary", "pay_transparency"} <= {i.metric_ref for i in brief.insights}:
+        errors.append("Fewer than 10 salaries were disclosed: say so in the salary insight and drop the "
+                      "pay_transparency insight, which would repeat it.")
+
     # 8. A widened search changes the meaning of the brief, so the summary must say so (5.9).
     if widened_to and not mentions_widening(brief.summary, widened_to):
         errors.append(f"The search was widened to all of {widened_to}: say so in the summary.")
@@ -120,6 +131,15 @@ _NUMBER = re.compile(
 _MULTIPLIERS = {"lakh": 1e5, "lakhs": 1e5, "lpa": 1e5, "crore": 1e7, "crores": 1e7, "cr": 1e7,
                 "million": 1e6, "mn": 1e6, "m": 1e6, "k": 1e3}
 _CURRENCY_AFTER = re.compile(r"^\s?(INR|USD|GBP|EUR|AUD|CAD|CHF|NZD|SGD|ZAR|BRL|MXN|PLN|rupees|dollars|pounds|euros)\b", re.I)
+
+
+def states_value(text: str, value: float) -> bool:
+    """True if the text contains `value`, written plainly or with a unit ('1,100,000', '11 lakh', '1.1 million')."""
+    for match in _NUMBER.finditer(text):
+        number = float(match["num"].replace(",", "")) * _MULTIPLIERS.get((match["unit"] or "").lower(), 1)
+        if abs(number - value) <= 0.01 * value:
+            return True
+    return False
 
 
 def unknown_numbers(text: str, allowed: set[float]) -> list[tuple[str, float]]:
