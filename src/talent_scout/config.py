@@ -84,6 +84,9 @@ SPREAD_TOP5_SHARE = 0.5       # ... and the top 5 hold at most half of the posti
 LONG_OPEN_SHARE = 0.4         # "long time-to-hire": 40%+ of postings open longer than 30 days
 STRICT_SKILLS_MIN = 3         # "scarce talent" (weak proxy): 3+ skills each asked for in over 40% of postings
 
+# --- Web UI when deployed (APP_PASSWORD set) ---
+MAX_RUNS_PER_SESSION = 3  # each run costs about 15 LLM calls and a few Adzuna calls
+
 # --- Adzuna HTTP (section 6.2) ---
 ADZUNA_BASE_URL = "https://api.adzuna.com/v1/api/jobs"
 ADZUNA_RESULTS_PER_PAGE = 50  # largest page the API serves (verified in M1, see docs/adzuna_notes.md)

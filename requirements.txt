@@ -1,0 +1,4 @@
+# For Streamlit Community Cloud, which installs from this file. Local setup uses pyproject.toml:
+#     pip install -e ".[ui]"
+# "." installs this project (the talent_scout package in src/) with its dependencies from pyproject.toml.
+.[ui]

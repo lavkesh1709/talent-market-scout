@@ -39,10 +39,10 @@ There is also a **live interview walkthrough**: the agent will be run on a role 
 ### 1.4 In scope (cheap extras, only after all milestones through M9 are done)
 - **Extra A:** second pause where the user approves or edits the search plan before fetching (reuses the same interrupt pattern)
 - **Extra B:** retry and fallback model when the LLM returns malformed structured output
-- **Extra C (agreed after M11):** a minimal Streamlit web UI (`app.py`) that handles both pauses. It is a second front end over the same `build_graph(review_plan=True)`, like `run.py`: no node, state or routing changes, and it is an optional install (`pip install -e ".[ui]"`) so the core install and the CLI are unchanged.
+- **Extra C (agreed after M11):** a minimal Streamlit web UI (`app.py`) that handles both pauses. It is a second front end over the same `build_graph(review_plan=True)`, like `run.py`: no node, state or routing changes, and it is an optional install (`pip install -e ".[ui]"`) so the core install and the CLI are unchanged. **Deployed after M12** to Streamlit Community Cloud (a PDF good-to-have): keys come from the platform's Secrets, `APP_PASSWORD` switches on a password screen and a limit of `MAX_RUNS_PER_SESSION` (3) runs per visit, and only one run is in progress at a time because the LLM gateway and Adzuna client are shared by the server process.
 
 ### 1.5 Out of scope (do NOT build)
-- Deployment, Docker (the web UI of Extra C runs locally only)
+- Docker. (Deployment of the Extra C web UI to Streamlit Community Cloud was agreed after M12: see Extra C.)
 - ~~LangGraph `Send` API / parallel batch analysis~~ (built after M12 as a good-to-have; see 5.10 and D12)
 - Long-term memory / LangGraph `Store`
 - Scraping any website, any job source other than Adzuna

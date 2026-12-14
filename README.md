@@ -81,16 +81,35 @@ A typical run takes 20 to 110 seconds and makes 7 to 20 LLM calls.
 
 ```bash
 pip install -e ".[ui]"
-streamlit run app.py
+streamlit run app.py --server.address localhost   # reachable from this computer only
 ```
 
-[app.py](app.py) is a second front end over the same graph: a request box, the clarifying questions as a form, the search plan as editable fields (approve as is, or change the titles, location or date window), then the brief with JSON and Markdown downloads and the agent's log. Each click resumes the paused graph on the same `thread_id`, exactly like the CLI. It is a local, single-user tool; it is not deployed. [.streamlit/config.toml](.streamlit/config.toml) makes it listen on `localhost` only, so other devices on your network cannot open it and spend your API quota.
+[app.py](app.py) is a second front end over the same graph: a request box, the clarifying questions as a form, the search plan as editable fields (approve as is, or change the titles, location or date window), then the brief with JSON and Markdown downloads and the agent's log. Each click resumes the paused graph on the same `thread_id`, exactly like the CLI. `--server.address localhost` keeps a local run off your network, so nobody on the same Wi-Fi can spend your API quota.
+
+### Deploying the web UI (Streamlit Community Cloud)
+
+The app is deployed from this public repo on [Streamlit Community Cloud](https://share.streamlit.io) (free). Vercel and similar serverless hosts do not fit: a run lasts 1 to 3 minutes and pauses for the user, so it needs a long-lived server that keeps the paused graph in memory.
+
+1. Sign in at share.streamlit.io with GitHub and click **Create app** -> deploy from GitHub.
+2. Repository `lavkesh1709/talent-market-scout`, branch `main`, main file `app.py`.
+3. **Advanced settings**: Python 3.12, and paste the secrets (TOML), never committed:
+   ```toml
+   ADZUNA_APP_ID = "..."
+   ADZUNA_APP_KEY = "..."
+   GOOGLE_API_KEY = "..."
+   LLM_MODEL = "google_genai:gemini-3.5-flash-lite"
+   LLM_FALLBACK_MODEL = "google_genai:gemini-3.1-flash-lite"
+   APP_PASSWORD = "choose-a-password"
+   ```
+4. Deploy. Community Cloud installs from [requirements.txt](requirements.txt) (`.[ui]`: this package plus Streamlit).
+
+What protects the quotas on a public link: `APP_PASSWORD` turns on a password screen, each visit may start 3 runs, and only one run is in progress at a time (the LLM gateway and Adzuna client are shared by the server process). Limits: Community Cloud apps sleep when unused (the first visit wakes them in under a minute), the Adzuna cache and saved briefs are lost when the app restarts, and the run limit resets when a visitor reloads the page, so the password is the real protection.
 
 ## Tests
 
 ```bash
-pytest                                # 323 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
-                                      # (the 5 web-UI tests are skipped if streamlit is not installed)
+pytest                                # 327 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
+                                      # (the 9 web-UI tests are skipped if streamlit is not installed)
 python scripts/run_matrix.py          # LIVE: 18 varied requests with scripted answers -> docs/run_matrix_results.md
 python scripts/make_samples.py        # LIVE: regenerates samples/ (add 1 or 2 to redo one sample)
 ```

@@ -7,11 +7,19 @@ How the pauses work here: Streamlit re-runs this script on every click, so the c
 calls graph.invoke(...) once: the first with the request, later ones with Command(resume=...)
 on the SAME thread_id, exactly like the CLI loop in run.py. No agent code is UI-specific.
 
-Single-user local tool: the LLM gateway and Adzuna client are process-wide, like in the CLI.
+The LLM gateway and Adzuna client are process-wide, like in the CLI. Deployed (Streamlit Community
+Cloud), several people could share the one server process, so only one run is in progress at a time.
+
+Deployed mode is switched on by setting APP_PASSWORD (in the platform's Secrets): visitors then need
+the password, and each browser session may start at most MAX_RUNS_PER_SESSION runs. Both protect the
+Gemini and Adzuna quotas, which a public link would otherwise let anyone spend.
 """
 
 import contextlib
+import hmac
 import io
+import os
+import threading
 import uuid
 from typing import Any
 
@@ -40,6 +48,53 @@ def plan_reply(plan: dict, titles: str, where: str, max_days_old: int) -> dict |
     if max_days_old != (plan["max_days_old"] or 0):
         edits["max_days_old"] = max_days_old  # 0 means no date limit
     return edits or APPROVED  # LangGraph reads an empty dict as a map of interrupt ids, so never send {}
+
+
+# ---------- deployment: secrets, password, limits ----------
+
+
+def load_cloud_secrets() -> None:
+    """On Community Cloud the keys live in the app's Secrets (st.secrets), not in a .env file.
+    Copy them into the environment so load_settings() reads them exactly as it reads .env locally."""
+    try:
+        secrets = {key: st.secrets[key] for key in st.secrets}
+    except Exception:  # noqa: BLE001 - no secrets file: a local run, keys come from .env
+        return
+    for key, value in secrets.items():
+        if isinstance(value, (str, int, float)):  # root-level values only; never overwrite the real environment
+            os.environ.setdefault(key, str(value))
+
+
+def app_password() -> str:
+    return os.environ.get("APP_PASSWORD", "")
+
+
+def signed_in() -> bool:
+    """Password screen, shown only when APP_PASSWORD is set (deployed). A local run has none."""
+    expected = app_password()
+    if not expected or st.session_state.get("signed_in"):
+        return True
+    with st.form("password"):
+        given = st.text_input("Password", type="password")
+        if st.form_submit_button("Enter"):
+            if hmac.compare_digest(given.encode(), expected.encode()):  # constant-time comparison
+                st.session_state.signed_in = True
+                st.rerun()
+            st.error("Wrong password.")
+    return False
+
+
+def runs_left() -> int | None:
+    """Runs this browser session may still start; None means no limit (local run)."""
+    if not app_password():
+        return None
+    return max(0, config.MAX_RUNS_PER_SESSION - st.session_state.get("runs", 0))
+
+
+@st.cache_resource
+def run_lock() -> threading.Lock:
+    """One lock for the whole server process: the LLM gateway and Adzuna client are shared."""
+    return threading.Lock()
 
 
 # ---------- running the graph ----------
@@ -72,13 +127,22 @@ class LiveLog(io.StringIO):
 def advance(value: object) -> None:
     """One graph step: run until the next pause or the end; keep the node status lines as a log."""
     s = st.session_state
-    with st.status("The agent is working (usually 1 to 3 minutes)...", expanded=True):
-        log = LiveLog(st.empty())
-        try:
-            with contextlib.redirect_stdout(log):
-                s.result = s.graph.invoke(value, s.config)
-        except LLMError as exc:  # quota or provider problem: a clear message, never a stack trace
-            s.error = str(exc)
+    lock = run_lock()
+    if not lock.acquire(blocking=False):
+        s.error = "Another run is in progress on this server. Click 'New request' and try again in a minute."
+        return
+    if isinstance(value, dict) and "raw_request" in value:
+        s.runs = s.get("runs", 0) + 1  # counted only once the run really starts
+    try:
+        with st.status("The agent is working (usually 1 to 3 minutes)...", expanded=True):
+            log = LiveLog(st.empty())
+            try:
+                with contextlib.redirect_stdout(log):
+                    s.result = s.graph.invoke(value, s.config)
+            except LLMError as exc:  # quota or provider problem: a clear message, never a stack trace
+                s.error = str(exc)
+    finally:
+        lock.release()
     s.log += log.getvalue()
     if s.error or "__interrupt__" not in (s.result or {}):
         adzuna_tool.close_client()
@@ -95,6 +159,12 @@ def reset() -> None:
 def request_screen(settings: Settings) -> None:
     st.write("Enter a role and a location. The agent asks if anything is unclear, shows you its search plan, "
              "then builds a market brief from real Adzuna postings.")
+    left = runs_left()
+    if left == 0:
+        st.info(f"This demo allows {config.MAX_RUNS_PER_SESSION} runs per visit, to protect the API quotas.")
+        return
+    if left is not None:
+        st.caption(f"Runs left in this visit: {left}")
     with st.form("request"):
         text = st.text_input("Hiring request", placeholder="Data Analyst, Bangalore")
         if st.form_submit_button("Start") and text.strip():
@@ -152,6 +222,9 @@ def brief_screen(result: dict) -> None:
 def main() -> None:
     st.set_page_config(page_title="Talent Market Scout", page_icon=":mag:")
     st.title("Talent Market Scout")
+    load_cloud_secrets()
+    if not signed_in():
+        st.stop()
     try:
         settings = load_settings()
     except ConfigError as exc:  # same fail-fast check as the CLI

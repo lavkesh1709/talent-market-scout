@@ -1,9 +1,9 @@
-# Streamlit settings for app.py (read automatically by `streamlit run app.py` from this folder).
-
-[server]
-# Local, single-user tool: only this computer can open the app. Without this, Streamlit also listens on the
-# local network, so anyone on the same Wi-Fi could use it and spend the Gemini and Adzuna quota.
-address = "localhost"
+# Streamlit settings for app.py, used locally and on Streamlit Community Cloud.
+#
+# No [server] address here: a hosted app must accept outside connections. To keep a local run
+# reachable from this computer only (so nobody on your Wi-Fi can spend the API quotas), start it with
+#     streamlit run app.py --server.address localhost
+# or set APP_PASSWORD in .env to require a password.
 
 [browser]
 # Do not send usage statistics to Streamlit.

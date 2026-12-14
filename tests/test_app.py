@@ -108,3 +108,52 @@ def test_missing_keys_show_a_configuration_error(monkeypatch: pytest.MonkeyPatch
     at = AppTest.from_file(APP, default_timeout=30).run()
     assert at.error[0].value == "Configuration error: ADZUNA_APP_KEY is missing."
     assert len(at.text_input) == 0
+
+
+# ---------- deployed mode: password, run limit, secrets ----------
+
+
+def test_a_password_protects_the_deployed_app(wired: list, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("APP_PASSWORD", "open-sesame")
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert [t.label for t in at.text_input] == ["Password"]  # nothing else until signed in
+
+    at.text_input[0].input("wrong")
+    submit(at, "Enter")
+    assert at.error[0].value == "Wrong password." and [t.label for t in at.text_input] == ["Password"]
+
+    at.text_input[0].input("open-sesame")
+    submit(at, "Enter")
+    assert [t.label for t in at.text_input] == ["Hiring request"]
+    assert any(f"Runs left in this visit: {config_module.MAX_RUNS_PER_SESSION}" in c.value for c in at.caption)
+
+
+def test_each_visit_has_a_run_limit_when_deployed(wired: list, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("APP_PASSWORD", "open-sesame")
+    at = AppTest.from_file(APP, default_timeout=30)
+    at.session_state["signed_in"] = True
+    at.session_state["runs"] = config_module.MAX_RUNS_PER_SESSION
+    at.run()
+    assert "runs per visit" in at.info[0].value and len(at.text_input) == 0
+
+
+def test_a_local_run_has_no_password_and_no_limit(wired: list, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("APP_PASSWORD", raising=False)
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert [t.label for t in at.text_input] == ["Hiring request"]
+    assert not any("Runs left" in c.value for c in at.caption)
+
+
+def test_cloud_secrets_reach_the_environment_without_overwriting_it(wired: list, monkeypatch: pytest.MonkeyPatch) -> None:
+    import os
+
+    monkeypatch.delenv("APP_PASSWORD", raising=False)
+    monkeypatch.delenv("SCOUT_TEST_SECRET", raising=False)
+    monkeypatch.setenv("SCOUT_TEST_KEEP", "from-environment")
+    at = AppTest.from_file(APP, default_timeout=30)
+    at.secrets["SCOUT_TEST_SECRET"] = "from-secrets"
+    at.secrets["SCOUT_TEST_KEEP"] = "from-secrets"
+    at.run()
+    assert os.environ["SCOUT_TEST_SECRET"] == "from-secrets"
+    assert os.environ["SCOUT_TEST_KEEP"] == "from-environment"
+    monkeypatch.delenv("SCOUT_TEST_SECRET")
