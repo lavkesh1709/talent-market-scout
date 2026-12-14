@@ -538,7 +538,7 @@ The brief shows the signals that decided the label (`HiringOutlook.basis`). The 
 | D2 | Min relevant postings to proceed | 15 | Below this, claims are weak; matches Low confidence boundary |
 | D3 | Max broaden retries | 2 | From the spec |
 | D4 | Target postings per search | 100 | Enough for stable stats, bounded latency |
-| D5 | Max tool calls per fetch round / per whole run | 4 / 12 (`MAX_ADZUNA_CALLS_PER_RUN`) | Prevents runaway model loops and protects a small Adzuna quota |
+| D5 | Max tool calls per fetch round / per whole run | 6 (`MAX_TOOL_CALLS_PER_ROUND`) / 12 (`MAX_ADZUNA_CALLS_PER_RUN`) | Prevents runaway model loops and protects a small Adzuna quota |
 | D6 | Max brief attempts | 3 | Bounded retry loop |
 | D7 | Batch size / analysis cap | 25 / 400 | Reliable extraction, bounded cost; seeded random sample above the cap |
 | D8 | Zero relevant postings | `insufficient_data` brief with no outlook | Spec says exactly one outlook, but inventing one without data would be dishonest. Explicitly stated in README and write-up |
