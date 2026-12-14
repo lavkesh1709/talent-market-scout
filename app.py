@@ -158,7 +158,7 @@ def reset() -> None:
 
 
 def request_screen(settings: Settings) -> None:
-    st.write("Enter a role and a location, and optionally seniority or years of experience, work mode and a budget or CTC. The agent asks if anything is unclear, shows you its search plan, "
+    st.write("Enter a role and a location, and optionally seniority (or years of experience) and work mode. The agent asks if anything is unclear, shows you its search plan, "
              "then builds a market brief from real Adzuna postings.")
     left = runs_left()
     if left == 0:
@@ -167,7 +167,7 @@ def request_screen(settings: Settings) -> None:
     if left is not None:
         st.caption(f"Runs left in this visit: {left}")
     with st.form("request"):
-        text = st.text_input("Hiring request", placeholder="Data Analyst, Bangalore, 1 year experience, budget 12 LPA")
+        text = st.text_input("Hiring request", placeholder="Data Analyst, Bangalore, 1 year experience")
         if st.form_submit_button("Start") and text.strip():
             start(text.strip(), settings)
             st.rerun()

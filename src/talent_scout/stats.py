@@ -156,7 +156,7 @@ def clean_salaries(jobs: list[Job], currency: str) -> tuple[list[float], int, in
 
 
 def disclosed_salaries(jobs: list[Job], currency: str) -> list[float]:
-    """The salaries behind every salary figure in the brief; the budget check compares with these too."""
+    """The salaries behind every salary figure in the brief; the salary band uses these too."""
     return clean_salaries(jobs, currency)[0]
 
 
@@ -280,10 +280,6 @@ def outlook_signals(stats: MarketStats, skill_shares: list[float], window_days: 
         "top5_employer_share": stats.employer_concentration_top5,
         "older_30d": stats.share_older_30d if can_see_long_open else None,
         "strict_skills": sum(s > config.STRICT_SKILL_SHARE for s in skill_shares),
-        # The user's budget against disclosed pay: the only pay-competitiveness signal we can measure.
-        "budget_position": stats.budget.position if stats.budget else "not compared",
-        "budget_yearly": stats.budget.yearly if stats.budget else None,
-        "budget_n": stats.budget.n_compared if stats.budget else 0,
     }
 
 
@@ -292,9 +288,9 @@ def hiring_outlook(sig: dict[str, Any]) -> tuple[OutlookLabel, list[str]]:
 
     Each test maps one phrase of the client's definitions to data:
     - Hard to fill ("scarce talent or high demand; long time-to-hire or premium pay"): at least 2 of
-      roles staying open, a demanding skill profile, very high demand, a budget below most disclosed pay.
-    - Favourable ("plenty of talent relative to demand; standard pay is competitive"): no demand signal,
-      and no budget below the median.
+      roles staying open, a demanding skill profile, very high demand.
+    - Favourable ("plenty of talent relative to demand; standard pay is competitive"): no demand signal.
+      Pay cannot be tested: there is no pay benchmark to compare with.
     - Competitive ("many employers chasing the same profile"): everything else, including mixed signals.
     """
     n, total, fresh, older = sig["relevant_postings"], sig["market_total"], sig["posted_last_14d"], sig["older_30d"]
@@ -305,11 +301,6 @@ def hiring_outlook(sig: dict[str, Any]) -> tuple[OutlookLabel, list[str]]:
     many_employers = sig["employers"] >= config.MANY_EMPLOYERS and sig["top5_employer_share"] <= config.SPREAD_TOP5_SHARE
     long_open = older is not None and older >= config.LONG_OPEN_SHARE
     strict = sig["strict_skills"] >= config.STRICT_SKILLS_MIN
-    # Budget signals count only with enough salaries to compare (the Medium salary-confidence bar).
-    pay_known = sig.get("budget_n", 0) >= config.SALARY_MEDIUM_MIN
-    position = sig.get("budget_position", "not compared")
-    budget_low = pay_known and position == "below the middle 50%"  # "premium pay" would be needed
-    budget_under_median = pay_known and position in ("below the middle 50%", "lower half")
 
     fired = [text for on, text in [
         (high_demand, f"{n} relevant postings (high demand: {config.HIGH_DEMAND_POSTINGS} or more)"),
@@ -320,14 +311,12 @@ def hiring_outlook(sig: dict[str, Any]) -> tuple[OutlookLabel, list[str]]:
                          "(many employers chasing the same profile)"),
         (long_open, f"{_pct(older)}% open longer than {config.LONG_OPEN_DAYS} days (long time-to-hire)"),
         (strict, f"{sig['strict_skills']} skills each asked for in over 40% of postings (demanding profile)"),
-        (budget_low, f"the budget is below the middle 50% of {sig.get('budget_n', 0)} disclosed salaries "
-                     "(premium pay needed)"),
     ] if on]
 
-    if long_open + strict + very_high_demand + budget_low >= 2:
+    if long_open + strict + very_high_demand >= 2:
         label: OutlookLabel = "Hard to fill"
     elif (not (high_demand or very_high_demand or fresh_demand or many_employers or long_open)
-          and sig["strict_skills"] <= 1 and not budget_under_median):
+          and sig["strict_skills"] <= 1):
         label = "Favourable"
         fired = [f"only {n} relevant postings, {sig['employers']} employers and no other demand signal"]
     else:

@@ -126,14 +126,6 @@ def test_run_notes_say_when_the_fallback_model_answered() -> None:
     assert "The fallback model google_genai:backup answered 2 request(s)." in notes.warnings
 
 
-def test_budget_description_when_it_cannot_be_read() -> None:
-    from talent_scout.budget import budget_check, describe
-
-    check = budget_check("$120k", "INR", [1_000_000.0])
-    assert describe(check) == ("Budget '$120k' was not compared: the budget is in dollars but salaries here "
-                               "are in INR; no conversion is applied.")
-
-
 def test_no_postings_to_analyse_routes_straight_to_merge() -> None:
     from talent_scout.nodes.analyze import fan_out_batches
 

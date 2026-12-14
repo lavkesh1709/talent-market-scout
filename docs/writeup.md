@@ -13,7 +13,6 @@ The state is a `TypedDict` with a comment on every field. Lists that grow over t
 
 The main design choice is a split between the LLM and code:
 - **The LLM** understands language. It parses the request, proposes title variants, chooses its own Adzuna searches through a bound `@tool`, judges which titles are relevant, extracts skills in batches of 25 (run as parallel graph branches with `Send` and merged by reducers), and writes the brief's sentences.
-- **Code** also reads a stated budget ("12 LPA") and places it among the disclosed salaries, which answers the client's "what should we pay?".
 - **Code** produces every number: dedupe, salary normalisation (to annual, midpoint of ranges, outliers dropped, Adzuna's predicted salaries excluded), percentiles, skill counts once per posting with aliases merged, confidence levels and the salary band.
 
 The brief is assembled by code from the LLM's draft plus the computed figures. A validator then checks every number in the text against the data the LLM was given and rejects any number that isn't there. A rejected draft is rewritten with the errors, at most three times. So every figure in a brief traces back to the postings, and each insight carries up to three example posting ids.

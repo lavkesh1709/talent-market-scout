@@ -167,7 +167,6 @@ def test_outlook_signals_are_demand_side_numbers() -> None:
         "relevant_postings": 2, "market_total": 1471, "posted_last_14d": 0.5, "employers": 2,
         "top5_employer_share": 1.0, "older_30d": 0.5,
         "strict_skills": 2,  # strictly more than 40%
-        "budget_position": "not compared", "budget_yearly": None, "budget_n": 0,  # no budget given
     }
 
 

@@ -108,7 +108,7 @@ What protects the quotas on a public link: `APP_PASSWORD` turns on a password sc
 ## Tests
 
 ```bash
-pytest                                # 401 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
+pytest                                # 366 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
                                       # (the 12 web-UI tests are skipped if streamlit is not installed)
 python scripts/run_matrix.py          # LIVE: 18 varied requests with scripted answers -> docs/run_matrix_results.md
 python scripts/make_samples.py        # LIVE: regenerates samples/ (add 1 or 2 to redo one sample)
@@ -123,7 +123,7 @@ DESIGN.md section 11 lists 24 cases; each has a test or a run-matrix case. The m
 - **More than 200 postings:** analysed in batches of 25 (always batched). Above 400, a fixed-seed sample is taken and noted.
 - **Niche roles or small locations:** the search broadens at most twice. Level 1 uses looser titles and a doubled date window; level 2 widens to the whole country. After that the agent continues with what it has, marks everything Low confidence and says so. With zero relevant postings it returns an `insufficient_data` brief.
 - **Vague requests or answers:** the agent asks again, at most 2 rounds, then applies defaults and records them. It never replaces an unsupported country with one the user did not name.
-- **Budget or CTC in the request** ("Data Analyst, Bangalore, 1 year experience, 12 LPA CTC"): code reads it as a yearly amount (lakh, crore, k, ranges, per hour or month) and compares it with the disclosed salaries: "Your budget of 1,200,000 INR a year is in the upper half: 75% of the 4 disclosed salaries are lower". A budget in another currency, or one that cannot be a yearly salary (a bare "12"), is reported as not compared, never guessed. With 10 or more salaries, a budget below the middle 50% feeds the outlook as a "premium pay" signal. Years of experience set the seniority (up to 2 years: junior).
+- **Years of experience in the request** ("Data Analyst, Bangalore, 1 year experience"): intake sets the seniority (up to 2 years junior, 3 to 5 mid-level, 6 or more senior).
 - **Salary data:** a range counts as its midpoint, and all figures are annual. Adzuna has no salary-period field, yet about 1.4% of real salaries in our data are clearly hourly, daily or monthly (for example GBP 14, GBP 350, INR 5,000). Anything below a per-currency floor that no full-time annual salary could fall under (e.g. 8,000 GBP, 100,000 INR) is left out and counted, never converted by guesswork. This runs before outlier removal, so a role paid mostly by the hour cannot report "13 GBP a year". Outliers (below 0.2× or above 5× the median) are dropped, Adzuna's predicted salaries are excluded and counted, and "no salary disclosed" is stated plainly.
 - **API problems:** 429s, timeouts and 5xx errors are retried with backoff. Errors reach the model as text. A dead or exhausted API ends with an `insufficient_data` brief that names the cause. On the LLM side, malformed output is retried once, then the fallback model answers.
 

@@ -17,7 +17,6 @@ from pydantic import BaseModel, Field, model_validator
 MetricRef = Literal["volume", "recency", "employers", "salary", "skills", "pay_transparency"]
 Confidence = Literal["High", "Medium", "Low"]
 OutlookLabel = Literal["Favourable", "Competitive", "Hard to fill"]
-BudgetPosition = Literal["below the middle 50%", "lower half", "upper half", "above the middle 50%", "not compared"]
 
 
 # ---------- intake and clarification ----------
@@ -49,11 +48,6 @@ class HiringRequest(BaseModel):
         default=None, description="Two-letter lowercase Adzuna country code, e.g. 'in', 'us', 'gb'. Null if unknown"
     )
     seniority: str | None = Field(default=None, description="e.g. 'junior', 'senior', 'lead'. Null if not stated")
-    budget_text: str | None = Field(
-        default=None,
-        description="The pay budget, CTC or salary offer the user stated, copied exactly as written "
-        "(e.g. '12 LPA', '£45k', '$120,000 a year'). Null if none. Code reads the amount, not the model",
-    )
     work_mode: Literal["remote", "onsite", "hybrid", "any"] | None = Field(
         default=None, description="Work mode if stated, else null"
     )
@@ -128,18 +122,6 @@ class SalaryStats(BaseModel):
     disclosure_share: float = Field(description="n_disclosed / postings analysed, 0 to 1")
 
 
-class BudgetCheck(BaseModel):
-    """The user's stated budget compared with the disclosed salaries. Computed by code (budget.py)."""
-
-    text: str = Field(description="The budget as the user wrote it, e.g. '12 LPA'")
-    yearly: float | None = Field(default=None, description="The budget as a yearly amount in `currency`; null if unreadable")
-    currency: str = Field(description="Currency of the search country")
-    n_compared: int = Field(default=0, description="Disclosed salaries it was compared with")
-    share_below: float | None = Field(default=None, description="Share of those salaries below the budget, 0 to 1")
-    position: BudgetPosition = Field(default="not compared", description="Where the budget sits among those salaries")
-    note: str = Field(default="", description="Why it was not compared, or a caveat")
-
-
 class MarketStats(BaseModel):
     n_found: int = Field(description="Postings returned by Adzuna, before dedupe")
     n_unique: int = Field(description="Postings left after dedupe")
@@ -158,7 +140,6 @@ class MarketStats(BaseModel):
     market_total: int | None = Field(
         default=None, description="Adzuna's `count` (matching ads) for the largest search before any broadening"
     )
-    budget: BudgetCheck | None = Field(default=None, description="The user's budget against disclosed salaries, if given")
     top_titles: list[tuple[str, int]] = Field(description="Most common posting titles with counts, most first")
     salary: SalaryStats = Field(description="Salary statistics")
 

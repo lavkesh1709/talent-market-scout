@@ -107,11 +107,6 @@ def brief_input(state: State) -> dict[str, Any]:
                    "predicted_excluded": s.salary.n_predicted_excluded, "outliers_dropped": s.salary.n_dropped_outliers,
                    "not_annual_excluded": s.salary.n_not_annual},
         "skills": [{"skill": c.skill, "postings": c.count, "share_pct": pct(c.share)} for c in skills],
-        # Computed by code (budget.py); null when the user gave no budget.
-        "budget": None if s.budget is None else {
-            "as_written": s.budget.text, "yearly": whole(s.budget.yearly), "position": s.budget.position,
-            "disclosed_salaries_lower_pct": pct(s.budget.share_below), "compared_with": s.budget.n_compared,
-            "note": s.budget.note},
         "top_titles": [{"title": t, "postings": n} for t, n in s.top_titles],
         # Decided by code; the model only explains it. null older_than_30_days_pct = not measured.
         "outlook": {

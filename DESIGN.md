@@ -346,6 +346,7 @@ Key rule: **the LLM never decides confidence, counts, salary figures or skill li
   - **Role** is clear when it maps to one job family ("Data Analyst", "Civil Engineer"). Ambiguous: "Engineer", "Developer", "Manager", "Analyst" alone, "Consultant".
   - **Location** is clear when it resolves to one place and one Adzuna country. Ambiguous if: several places share the name (Springfield, Portland, Georgia), the country cannot be determined, "Remote" without a country, or it is a region-level name (state/province) where the user may want one city. Region-level scope question is asked once; if the user says "whole state", proceed.
   - Ask only about things that change the search. Never ask about date range, currency, or work mode if defaults exist. Record defaults in `assumptions`.
+  - Years of experience set the seniority: up to 2 years junior, 3 to 5 mid-level, 6 or more senior.
   - 1 to 3 questions, specific, with examples ("Do you mean software, civil or mechanical engineering?").
 - On rounds exhausted (`clarify_rounds >= MAX_CLARIFY_ROUNDS`): the prompt instructs the model to resolve everything with the most reasonable defaults and record each in `assumptions`; `is_clear` is forced true by code.
 - Map location to Adzuna country code. If the country is unsupported by Adzuna (list kept in `config.SUPPORTED_COUNTRIES`, verified from docs), ask the user (or explain the limitation and stop cleanly if still unresolved).
@@ -490,29 +491,20 @@ Inferred from **demand-side signals only**, because we have no data about candid
 Each signal tests one phrase of the client's label definitions (thresholds in `config.py`):
 
 | Signal | Test | Definition phrase |
-|### 7.6 Budget check (agreed after M12)
-The client's real question is "what should we pay?". If the request states a budget or CTC ("12 LPA", "£45k", "$120,000 a year"), intake copies it **as written** into `HiringRequest.budget_text`; the LLM never reads or converts the amount.
-- `budget.read_budget` (code) reads it as a yearly amount in the search currency: lakh, lpa and crore; k and m; ranges (midpoint); per hour/day/week/month (same multipliers as 7.1). A different currency is **not compared** (no conversion, D13). An amount below the currency's salary floor (e.g. a bare "12") is **not compared**, with the reason, never guessed.
-- `budget.budget_check` compares it with exactly the disclosed salaries behind the salary figures (`stats.disclosed_salaries`): position against p25 / median / p75 and the share of salaries below it. Under 10 salaries it is marked directional only.
-- The brief shows a "Budget check" line under Recommendations, and the run notes record how the budget was read. The LLM may quote the computed values in a salary insight.
-- Outlook (7.5): with at least 10 salaries, a budget below the middle 50% is a "premium pay" signal (counts towards Hard to fill), and a budget under the median rules out Favourable ("standard pay is competitive" does not hold).
-- Years of experience set the seniority in intake: up to 2 years junior, 3 to 5 mid-level, 6 or more senior.
-
----|---|---|
+|---|---|---|
 | High demand | 50 or more relevant postings | "high demand" |
 | Very high demand | Adzuna's `count` (total matching ads, largest search before broadening) is 1,000 or more | "high demand" |
 | Current demand | 50% or more posted in the last 14 days, with at least 15 postings | strong demand |
 | Many employers | 10 or more employers and the top 5 hold at most 50% | "many employers chasing the same profile" |
 | Long open | 40% or more older than 30 days; **not measured** when the search window is 30 days or less (the default window is 60 days so it can be measured) | "long time-to-hire" |
 | Demanding profile | 3 or more skills each in over 40% of postings (weak: snippets under-count skills) | "scarce talent" (proxy) |
-| Budget below market | the stated budget is below the middle 50% of 10 or more disclosed salaries (7.6) | "premium pay" |
 
 Rule:
-- **Hard to fill** if at least 2 of: long open, demanding profile, very high demand, budget below market.
-- **Favourable** if no demand signal at all (not high, very high or current demand, not many employers, not long open), at most 1 skill in over 40% of postings, and no budget under the median.
+- **Hard to fill** if at least 2 of: long open, demanding profile, very high demand.
+- **Favourable** if no demand signal at all (not high, very high or current demand, not many employers, not long open), and at most 1 skill in over 40% of postings.
 - **Competitive** otherwise, including mixed signals.
 
-The brief shows the signals that decided the label (`HiringOutlook.basis`). The reason must cite a signal, say it is based on posting data only, and not argue for another label. The label is advice, not a measurement; the README must say so. "Standard pay is competitive" and "premium pay" can only be tested against the client's stated budget (7.6); without one, pay competitiveness is not measured.
+The brief shows the signals that decided the label (`HiringOutlook.basis`). The reason must cite a signal, say it is based on posting data only, and not argue for another label. The label is advice, not a measurement; the README must say so. "Standard pay is competitive" and "premium pay" cannot be tested: there is no pay benchmark, so pay competitiveness is not measured. (A budget check against the client's stated budget was tried after M12 and removed: the assignment's request and brief format do not include a budget.)
 
 ---
 

@@ -73,7 +73,7 @@ After the default search window changed from 30 to 60 days (so time-to-hire can 
 
 ## Live re-check after the intensive tests (2026-12-14)
 
-Pauses, vague answers, broadening, an unsupported country and the budget check, run live. The main model's daily quota ran out during this run, so the fallback model (gemini-3.1-flash-lite) answered most requests: all 5 still passed.
+Pauses, vague answers, broadening, an unsupported country and the budget check, run live. The main model's daily quota ran out during this run, so the fallback model (gemini-3.1-flash-lite) answered most requests: all 5 still passed. (The budget check was removed afterwards, because the assignment's request and brief format do not include a budget; case 5 now checks only that years of experience set the seniority.)
 
 | # | Case | Request | Paused | Status | Relevant | Salaries | Outlook | Broaden | Brief attempts | Warnings | LLM | Adzuna | Time (s) | Result |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
