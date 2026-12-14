@@ -63,14 +63,16 @@ def plan_reply(plan: dict, titles: str, where: str, max_days_old: int) -> dict |
 
 def load_cloud_secrets() -> None:
     """On Community Cloud the keys live in the app's Secrets (st.secrets), not in a .env file.
-    Copy them into the environment so load_settings() reads them exactly as it reads .env locally."""
+    Copy them into the environment so load_settings() reads them exactly as it reads .env locally.
+    Copied on every page run and overwritten, so edited Secrets apply to the next request without a
+    reboot (live: with setdefault, a changed LLM_FALLBACK_MODEL kept its old value in the running app)."""
     try:
         secrets = {key: st.secrets[key] for key in st.secrets}
     except Exception:  # noqa: BLE001 - no secrets file: a local run, keys come from .env
         return
     for key, value in secrets.items():
-        if isinstance(value, (str, int, float)):  # root-level values only; never overwrite the real environment
-            os.environ.setdefault(key, str(value))
+        if isinstance(value, (str, int, float)):  # root-level values only
+            os.environ[key] = str(value)
 
 
 def app_password() -> str:

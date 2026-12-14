@@ -144,18 +144,20 @@ def test_a_local_run_has_no_password_and_no_limit(wired: list, monkeypatch: pyte
     assert not any("Runs left" in c.value for c in at.caption)
 
 
-def test_cloud_secrets_reach_the_environment_without_overwriting_it(wired: list, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_cloud_secrets_reach_the_environment_and_edits_apply_without_a_reboot(
+        wired: list, monkeypatch: pytest.MonkeyPatch) -> None:
     import os
 
     monkeypatch.delenv("APP_PASSWORD", raising=False)
     monkeypatch.delenv("SCOUT_TEST_SECRET", raising=False)
-    monkeypatch.setenv("SCOUT_TEST_KEEP", "from-environment")
+    # Copied on an earlier page load, before the Secrets were edited (live: the old fallback model stayed).
+    monkeypatch.setenv("LLM_FALLBACK_MODEL", "google_genai:old-model")
     at = AppTest.from_file(APP, default_timeout=30)
     at.secrets["SCOUT_TEST_SECRET"] = "from-secrets"
-    at.secrets["SCOUT_TEST_KEEP"] = "from-secrets"
+    at.secrets["LLM_FALLBACK_MODEL"] = "google_genai:new-model"
     at.run()
     assert os.environ["SCOUT_TEST_SECRET"] == "from-secrets"
-    assert os.environ["SCOUT_TEST_KEEP"] == "from-environment"
+    assert os.environ["LLM_FALLBACK_MODEL"] == "google_genai:new-model"
     monkeypatch.delenv("SCOUT_TEST_SECRET")
 
 
@@ -229,3 +231,4 @@ def test_an_unexpected_error_is_a_message_not_a_stack_trace(wired: list, monkeyp
     submit(at, "Start")
     assert not at.exception
     assert at.error[0].value == "Stopped: Unexpected error (RuntimeError). Click 'New request' to try again."
+
