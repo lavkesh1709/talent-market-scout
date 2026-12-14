@@ -204,3 +204,28 @@ def test_a_no_data_brief_shows_why_there_is_no_outlook(wired: list, monkeypatch:
     submit(at, "Start")
     submit(at, "Run the search")
     assert at.info[0].value == "No hiring outlook: too few relevant postings to judge this market."
+
+
+def test_an_llm_error_from_a_reloaded_module_is_still_a_message() -> None:
+    from app import error_message
+
+    class LLMError(Exception):  # same name, different class: what a redeploy mid-session produces
+        pass
+
+    assert error_message(LLMError("LLM provider unavailable after 4 attempts (ServerError).")) == \
+        "LLM provider unavailable after 4 attempts (ServerError)."
+
+
+def test_an_unexpected_error_is_a_message_not_a_stack_trace(wired: list, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("APP_PASSWORD", raising=False)
+
+    class Broken(FakeGateway):
+        def call_structured(self, schema, messages):  # type: ignore[override]
+            raise RuntimeError("something nobody planned for")
+
+    use_fake(monkeypatch, Broken([]))
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    at.text_input[0].input("Data Analyst, Bangalore")
+    submit(at, "Start")
+    assert not at.exception
+    assert at.error[0].value == "Stopped: Unexpected error (RuntimeError). Click 'New request' to try again."

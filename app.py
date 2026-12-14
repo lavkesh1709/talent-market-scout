@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 import hmac
 import io
 import os
+import traceback
 import uuid
 from typing import Any
 
@@ -36,7 +37,7 @@ from talent_scout import config
 from talent_scout.concurrency import RUN_LOCK
 from talent_scout.config import ConfigError, Settings, load_settings
 from talent_scout.graph import build_graph
-from talent_scout.llm import LLMError, gateway_from_settings, set_gateway
+from talent_scout.llm import gateway_from_settings, set_gateway
 from talent_scout.nodes.approve import APPROVED
 from talent_scout.tools import adzuna_tool
 
@@ -105,9 +106,22 @@ def start(request: str, settings: Settings) -> None:
     s = st.session_state
     set_gateway(gateway_from_settings(settings))  # fresh LLM call counter for this run
     adzuna_tool.close_client()  # fresh Adzuna call counter for this run
+    # A fresh graph per request: after a redeploy, Streamlit reloads changed modules, and a graph
+    # kept from before would still run the old code (live error: an old LLMError escaped).
+    s.graph = build_graph(review_plan=True)
     s.config = {"configurable": {"thread_id": str(uuid.uuid4())}}
     s.log, s.error, s.result = "", None, None
     advance({"raw_request": request})
+
+
+def error_message(exc: Exception) -> str:
+    """What the page says when a run stops. LLM errors carry a readable message (quota, provider down).
+    Matched by class name, not isinstance: after a redeploy Streamlit reloads modules, and a run
+    started before it raises the old LLMError class."""
+    if any(cls.__name__ == "LLMError" for cls in type(exc).__mro__):
+        return str(exc)
+    traceback.print_exc()  # full details go to the server log (Streamlit Cloud: Manage app)
+    return f"Unexpected error ({type(exc).__name__}). Click 'New request' to try again."
 
 
 class LiveLog(io.StringIO):
@@ -140,8 +154,8 @@ def advance(value: object) -> None:
             try:
                 with contextlib.redirect_stdout(log):
                     s.result = s.graph.invoke(value, s.config)
-            except LLMError as exc:  # quota or provider problem: a clear message, never a stack trace
-                s.error = str(exc)
+            except Exception as exc:  # noqa: BLE001 - the page shows a message, never a stack trace
+                s.error = error_message(exc)
     finally:
         lock.release()
     s.log += log.getvalue()
