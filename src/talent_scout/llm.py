@@ -10,6 +10,7 @@ the problem fed back; if the primary model still fails, or the provider gives up
 LLM_FALLBACK_MODEL answers the same request instead.
 """
 
+import re
 import time
 import warnings
 from collections.abc import Callable
@@ -28,7 +29,7 @@ from langchain_core.exceptions import (
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage, HumanMessage
 from pydantic import BaseModel
-from tenacity import Retrying, retry_if_exception_type, stop_after_attempt, wait_exponential_jitter
+from tenacity import Retrying, retry_if_exception, stop_after_attempt, wait_exponential_jitter
 from tenacity.wait import wait_base
 
 from talent_scout import config
@@ -64,6 +65,27 @@ class LLMError(Exception):
 
 class LLMSetupError(LLMError):
     """Bad key, unknown model or no permission: retrying this model in the same run cannot help."""
+
+
+class LLMDailyQuotaError(LLMError):
+    """The model's daily request limit is used up: it resets in hours, so retrying in seconds cannot help."""
+
+
+def is_daily_quota(exc: BaseException) -> bool:
+    """Gemini names the exhausted limit in the 429, e.g. 'GenerateRequestsPerDayPerProjectPerModel-FreeTier'.
+    Seen live after a day of testing; a per-minute 429 does not contain 'PerDay' and is still retried."""
+    return isinstance(exc, ModelRateLimitError) and "PerDay" in str(exc)
+
+
+def daily_quota_message(exc: BaseException) -> str:
+    """The quota message plus, when the provider says it, roughly when the limit resets."""
+    delay = re.search(r"retryDelay['\"]?:\s*['\"]?(\d+)s", str(exc))
+    hours = f" (resets in about {max(1, round(int(delay.group(1)) / 3600))} h)" if delay else ""
+    return f"LLM daily quota exhausted{hours}; try later, or set LLM_FALLBACK_MODEL to another model"
+
+
+def should_retry(exc: BaseException) -> bool:
+    return isinstance(exc, TRANSIENT_ERRORS) and not is_daily_quota(exc)
 
 
 class LLMGateway:
@@ -121,9 +143,10 @@ class LLMGateway:
             except LLMError as exc:
                 if not self.fallback_name:
                     raise
-                self._primary_broken = isinstance(exc, LLMSetupError)
+                # Errors that will not clear up during this run: skip the main model from now on.
+                self._primary_broken = isinstance(exc, (LLMSetupError, LLMDailyQuotaError))
                 note = " It is used for the rest of the run." if self._primary_broken else ""
-                print(f"   LLM: {exc} Trying the fallback model {self.fallback_name}.{note}")
+                print(f"   LLM: {str(exc).rstrip('.')}. Trying the fallback model {self.fallback_name}.{note}")
         self.fallback_uses += 1
         return call(self.fallback_model)
 
@@ -148,12 +171,14 @@ class LLMGateway:
         retrying = Retrying(
             stop=stop_after_attempt(config.LLM_MAX_ATTEMPTS),
             wait=self._wait,
-            retry=retry_if_exception_type(TRANSIENT_ERRORS),
+            retry=retry_if_exception(should_retry),  # a daily limit is not retried (see is_daily_quota)
             reraise=True,
         )
         try:
             return retrying(self._send_once, send)
-        except ModelRateLimitError:
+        except ModelRateLimitError as exc:
+            if is_daily_quota(exc):
+                raise LLMDailyQuotaError(daily_quota_message(exc)) from None
             raise LLMError(QUOTA_MESSAGE) from None
         except TRANSIENT_ERRORS as exc:
             raise LLMError(f"LLM provider unavailable after {config.LLM_MAX_ATTEMPTS} attempts ({type(exc).__name__}).") from None

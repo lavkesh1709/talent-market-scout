@@ -120,7 +120,8 @@ DESIGN.md section 11 lists 24 cases; each has a test or a run-matrix case. The m
 
 - **Temperature with Gemini 3+:** the code passes `temperature=0` so that other providers stay deterministic. Gemini 3+ ignores it and warns on every call, so [llm.py](src/talent_scout/llm.py) hides exactly that one warning.
 - **One retry layer:** the providers' own retries are turned off, and `llm.py` retries rate limits, server errors and network errors (4 attempts, exponential backoff). A persistent rate limit ends with "LLM quota exhausted; try later or switch LLM_MODEL".
-- **Fallback model:** a structured answer that fails validation is retried once, with the parsing error sent back to the model. If it fails again, `LLM_FALLBACK_MODEL` answers, and it also takes over when the provider gives up. After a setup error (bad key, unknown model), the main model is skipped for the rest of the run.
+- **Fallback model:** a structured answer that fails validation is retried once, with the parsing error sent back to the model. If it fails again, `LLM_FALLBACK_MODEL` answers, and it also takes over when the provider gives up. After a setup error (bad key, unknown model) or a used-up daily quota, the main model is skipped for the rest of the run.
+- **Free-tier daily quota:** Gemini's free tier allows 500 requests per day **per model**; a day of heavy testing used it up. A daily-limit 429 is not retried (it resets in hours, and the message says roughly when). Because the limit is per model, `LLM_FALLBACK_MODEL=google_genai:gemini-3.5-flash` (same key) keeps the agent running: verified live with the main model's quota used up (74 s, brief passed on the first attempt). Per-minute 429s are still retried with backoff.
 
 ## Differences from DESIGN.md
 

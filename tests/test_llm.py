@@ -156,3 +156,31 @@ def test_after_a_transient_failure_the_primary_model_is_tried_again() -> None:
     gw.call_structured(IntakeResult, [])
     gw.call_structured(IntakeResult, [])  # quota can come back, so the primary gets the next call
     assert gw.fallback_uses == 1 and gw.calls == 6
+
+
+# ---------- a daily quota is not retried, and the fallback takes over for the rest of the run ----------
+
+# Shape of the real Gemini 429 seen after a day of live testing (500 requests per day per model).
+DAILY_429 = ("429 RESOURCE_EXHAUSTED. {'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_"
+             "requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaValue': '500', "
+             "'retryDelay': '7708s'}")
+
+
+def test_a_daily_quota_is_not_retried_and_says_when_it_resets() -> None:
+    gw = gateway([ModelRateLimitError(DAILY_429)])
+    with pytest.raises(LLMError, match=r"daily quota exhausted \(resets in about 2 h\)"):
+        gw.call_structured(IntakeResult, [])
+    assert gw.calls == 1  # no pointless retries
+
+
+def test_a_per_minute_limit_is_still_retried() -> None:
+    gw = gateway([ModelRateLimitError("429 GenerateRequestsPerMinutePerProjectPerModel"), intake_result()])
+    gw.call_structured(IntakeResult, [])
+    assert gw.calls == 2
+
+
+def test_after_a_daily_quota_the_fallback_answers_every_later_call() -> None:
+    gw = gateway([ModelRateLimitError(DAILY_429)], fallback=[intake_result(), intake_result(), intake_result()])
+    for _ in range(3):
+        gw.call_structured(IntakeResult, [])
+    assert gw.calls == 4 and gw.fallback_uses == 3  # the main model was tried once, then skipped
