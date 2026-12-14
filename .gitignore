@@ -24,3 +24,8 @@ Joveo_Talent_Agent_Assessment.pdf
 
 # Streamlit secrets, if ever used: keys never go into git
 .streamlit/secrets.toml
+
+# Test coverage data (local paths inside)
+.coverage
+.coverage.*
+htmlcov/
