@@ -19,13 +19,16 @@ START -> intake --(clear?)--> ask_user [pause] -> back to intake (at most 2 roun
        dedupe -> filter_relevance --(enough postings?)--> broaden_search -> agent_fetch (at most 2 times)
                                    \-> finalize_no_data   (zero relevant after broadening)
             v
-       compute_stats -> analyze_batches -> synthesize_brief -> validate_brief --(errors?)--> synthesize_brief (max 3 attempts)
+       compute_stats --(Send: one branch per batch of 25)--> analyze_batch x N  (in parallel)
+            v
+       merge_skills -> synthesize_brief -> validate_brief --(errors?)--> synthesize_brief (max 3 attempts)
                                                                     v
                                                                 finalize -> END
 ```
 
-- **State** ([state.py](src/talent_scout/state.py)) is a `TypedDict` with a comment on every field. Lists that grow across steps (`clarifications`, `jobs_raw`, `broaden_log`, `errors`) use an append reducer. Everything else is replaced by the node that owns it.
+- **State** ([state.py](src/talent_scout/state.py)) is a `TypedDict` with a comment on every field. Lists that grow across steps (`clarifications`, `jobs_raw`, `broaden_log`, `errors`) use an append reducer, and so do the results of the parallel skill batches (`skill_findings` appends; `batches_failed` and `skills_analysed` add up). Everything else is replaced by the node that owns it.
 - **Every routing decision is a conditional edge** in [routing.py](src/talent_scout/routing.py): clarify or skip, keep calling tools or stop, enough postings or broaden, and accept the brief or retry. They are pure functions with unit tests.
+- **Parallel batches with `Send`** ([analyze.py](src/talent_scout/nodes/analyze.py)): `fan_out_batches` returns one `Send` per batch of 25, LangGraph runs the `analyze_batch` branches in parallel, and `merge_skills` runs once after all of them. A failed batch is retried once in its branch, then skipped and noted.
 - **The pauses** use `interrupt()` in their own small nodes ([clarify.py](src/talent_scout/nodes/clarify.py), [approve.py](src/talent_scout/nodes/approve.py)). They resume with `Command(resume=...)` on a `MemorySaver` checkpointer, using the same `thread_id`.
 - **Tool calling:** Adzuna is a LangChain `@tool` bound to the model, and the model decides which titles and pages to search. A custom `execute_tools` node stores the postings in state and gives the model only a one-line summary per call.
 - **What the LLM does:** it reads the request, plans the titles, judges title relevance, extracts skills in batches of 25, and writes the brief's sentences. All of these use Pydantic structured output.
@@ -86,7 +89,7 @@ streamlit run app.py
 ## Tests
 
 ```bash
-pytest                                # 321 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
+pytest                                # 323 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
                                       # (the 5 web-UI tests are skipped if streamlit is not installed)
 python scripts/run_matrix.py          # LIVE: 18 varied requests with scripted answers -> docs/run_matrix_results.md
 python scripts/make_samples.py        # LIVE: regenerates samples/ (add 1 or 2 to redo one sample)
@@ -142,4 +145,4 @@ DESIGN.md section 11 lists 24 cases; each has a test or a run-matrix case. The m
 - Extra B also falls back on provider failures, not only on malformed output (edge case 23).
 - Extra C, a local Streamlit web UI, was agreed after M11 (DESIGN.md 1.4); it reuses the graph unchanged and is an optional install.
 - The test network guard allows loopback connections only, because asyncio on Windows (used by Streamlit's test harness) opens an internal socket pair over 127.0.0.1. Every outside connection is still refused.
-- Not built, by design (DESIGN.md 1.5): deployment, parallel analysis with `Send`, and long-term memory with `Store`.
+- Not built, by design (DESIGN.md 1.5): deployment and long-term memory with `Store`. Parallel analysis with `Send` was added after M12 (D12).

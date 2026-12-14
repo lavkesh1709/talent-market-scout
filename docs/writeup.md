@@ -2,7 +2,7 @@
 
 ## Architecture
 
-The agent is one LangGraph `StateGraph` with 15 nodes and four routing decisions. Each decision is a conditional edge backed by a pure, unit-tested function:
+The agent is one LangGraph `StateGraph` with 16 nodes, four routing decisions and one parallel fan-out (`Send`). Each decision is a conditional edge backed by a pure, unit-tested function:
 
 1. Is the request clear?
 2. Does the model want more tool calls?
@@ -12,7 +12,7 @@ The agent is one LangGraph `StateGraph` with 15 nodes and four routing decisions
 The state is a `TypedDict` with a comment on every field. Lists that grow over the run (postings, broadening steps, questions, errors) use an append reducer; everything else belongs to the one node that writes it.
 
 The main design choice is a split between the LLM and code:
-- **The LLM** understands language. It parses the request, proposes title variants, chooses its own Adzuna searches through a bound `@tool`, judges which titles are relevant, extracts skills in batches of 25, and writes the brief's sentences.
+- **The LLM** understands language. It parses the request, proposes title variants, chooses its own Adzuna searches through a bound `@tool`, judges which titles are relevant, extracts skills in batches of 25 (run as parallel graph branches with `Send` and merged by reducers), and writes the brief's sentences.
 - **Code** produces every number: dedupe, salary normalisation (to annual, midpoint of ranges, outliers dropped, Adzuna's predicted salaries excluded), percentiles, skill counts once per posting with aliases merged, confidence levels and the salary band.
 
 The brief is assembled by code from the LLM's draft plus the computed figures. A validator then checks every number in the text against the data the LLM was given and rejects any number that isn't there. A rejected draft is rewritten with the errors, at most three times. So every figure in a brief traces back to the postings, and each insight carries up to three example posting ids.
@@ -39,7 +39,6 @@ Resuming uses `Command(resume=...)` on the same `thread_id` with a `MemorySaver`
 ## What's next
 
 - **Fuller data:** fetch full descriptions or a second job source to fix skill counting.
-- **Parallel analysis:** run the skill batches in parallel with the `Send` API.
 - **Persistence:** a persistent checkpointer (SQLite) so pauses survive a restart, and a `Store` for user preferences such as currency.
 - **Deployment:** host the existing web UI, with an access password and per-session limits to protect the API quotas.
 - **Better outlook:** calibrate the outlook thresholds against real time-to-fill data.

@@ -145,7 +145,7 @@ class MarketStats(BaseModel):
 
 
 class PostingSkills(BaseModel):
-    """LLM output per posting in `analyze_batches`."""
+    """LLM output per posting in `analyze_batch`."""
 
     job_id: str = Field(description="The id of the posting, copied exactly from the input")
     skills: list[str] = Field(
@@ -156,7 +156,7 @@ class PostingSkills(BaseModel):
 
 
 class BatchSkills(BaseModel):
-    """LLM output of `analyze_batches` for one batch (structured output needs one object, not a bare list)."""
+    """LLM output of `analyze_batch` for one batch (structured output needs one object, not a bare list)."""
 
     postings: list[PostingSkills] = Field(
         default_factory=list, description="One entry per posting in the batch, in the same order"

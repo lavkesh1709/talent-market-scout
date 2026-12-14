@@ -1,11 +1,17 @@
-"""`analyze_batches`: skills per posting, extracted by the LLM in batches of 25, merged by code.
+"""Skill analysis in parallel batches: `fan_out_batches` -> `analyze_batch` (x N) -> `merge_skills`.
 
-Why a loop inside one node (D12): iterating over batches is not a routing decision, so it is
-not a graph edge. Each batch is isolated by try/except: one bad batch is retried once, then
-skipped and recorded, and the run continues. (Parallel batches with Send are out of scope.)
+Why Send: the assignment asks to split more than 200 postings into batches and merge the results.
+`fan_out_batches` is a conditional edge that returns one `Send` per batch of 25, so LangGraph runs
+the batches as parallel branches of the graph, each with only its own postings as input. Their
+results meet in `merge_skills` through reducers on the state (`skill_findings` appends,
+`batches_failed` and `skills_analysed` add up). A failed batch is retried once inside its branch,
+then skipped and recorded, so one bad batch never stops the run (DESIGN.md 5.10).
 """
 
+from typing import TypedDict
+
 from langchain_core.messages import HumanMessage, SystemMessage
+from langgraph.types import Send
 
 from talent_scout import config, stats
 from talent_scout.llm import LLMError, get_gateway
@@ -16,39 +22,54 @@ from talent_scout.state import State
 BATCH_ATTEMPTS = 2  # the first try plus one retry (DESIGN.md 5.10)
 
 
-def analyze_batches(state: State) -> dict:
+class BatchTask(TypedDict):
+    """What one `analyze_batch` branch receives: its postings only, not the whole state."""
+
+    batch: list[Job]
+    number: int
+    total: int
+
+
+def fan_out_batches(state: State) -> list[Send] | str:
+    """Conditional edge after compute_stats: one parallel branch per batch of 25 postings."""
+    batches = split(postings_to_analyse(state), config.BATCH_SIZE)
+    if not batches:
+        return "merge_skills"  # nothing to analyse; merge_skills still records the counts
+    print(f"-> fan_out_batches: {len(batches)} batch(es) of up to {config.BATCH_SIZE}, analysed in parallel")
+    return [Send("analyze_batch", BatchTask(batch=batch, number=n, total=len(batches)))
+            for n, batch in enumerate(batches, start=1)]
+
+
+def analyze_batch(task: BatchTask) -> dict:
+    """One branch: skills for one batch. Returns only additions, which the reducers merge."""
+    batch = task["batch"]
+    result = extract_with_retry(batch)
+    if result is None:
+        return {"batches_failed": 1,
+                "errors": [f"Skill analysis batch {task['number']} of {task['total']} failed twice and was skipped "
+                           f"({len(batch)} postings)."]}
+    return {"skill_findings": result, "skills_analysed": len(batch)}
+
+
+def merge_skills(state: State) -> dict:
+    """Runs once, after every branch has finished: records the counts and reports the result."""
     relevant = state.get("jobs_relevant", [])
-    jobs = stats.sample_for_analysis(relevant)
-    errors: list[str] = []
-    if len(jobs) < len(relevant):
-        errors.append(f"Analysed a random sample of {len(jobs)} of {len(relevant)} relevant postings "
-                      f"(fixed seed {config.SAMPLE_SEED}).")
-
-    findings: list[PostingSkills] = []
-    failed = 0
-    analysed = 0
-    batches = split(jobs, config.BATCH_SIZE)
-    for number, batch in enumerate(batches, start=1):
-        result = extract_with_retry(batch)
-        if result is None:
-            failed += 1
-            errors.append(f"Skill analysis batch {number} of {len(batches)} failed twice and was skipped "
-                          f"({len(batch)} postings).")
-            continue
-        findings.extend(result)
-        analysed += len(batch)
-
-    counts = stats.skill_counts(findings, analysed)
+    jobs = postings_to_analyse(state)
+    analysed = state.get("skills_analysed", 0)
+    counts = stats.skill_counts(state.get("skill_findings", []), analysed)
     top = ", ".join(f"{c.skill} {c.count}" for c in counts[:5]) or "none"
-    print(f"-> analyze_batches: {len(batches)} batch(es), {failed} failed, {analysed} postings analysed; top skills: {top}")
-    update: dict = {
-        "skill_findings": findings,
-        "batches_failed": failed,
-        "counts": {**state.get("counts", {}), "analysed": len(jobs), "skills_analysed": analysed},
-    }
-    if errors:
-        update["errors"] = errors
+    print(f"-> merge_skills: {state.get('batches_failed', 0)} batch(es) failed, {analysed} postings analysed; "
+          f"top skills: {top}")
+    update: dict = {"counts": {**state.get("counts", {}), "analysed": len(jobs), "skills_analysed": analysed}}
+    if len(jobs) < len(relevant):
+        update["errors"] = [f"Analysed a random sample of {len(jobs)} of {len(relevant)} relevant postings "
+                            f"(fixed seed {config.SAMPLE_SEED})."]
     return update
+
+
+def postings_to_analyse(state: State) -> list[Job]:
+    # Seeded sample above MAX_POSTINGS_ANALYSED, so fan_out_batches and merge_skills see the same postings.
+    return stats.sample_for_analysis(state.get("jobs_relevant", []))
 
 
 def split(jobs: list[Job], size: int) -> list[list[Job]]:

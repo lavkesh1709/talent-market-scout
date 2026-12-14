@@ -11,6 +11,7 @@ LLM_FALLBACK_MODEL answers the same request instead.
 """
 
 import re
+import threading
 import time
 import warnings
 from collections.abc import Callable
@@ -112,6 +113,9 @@ class LLMGateway:
         self._wait = wait or wait_exponential_jitter(initial=5, max=40)
         self._sleep = sleep
         self._last_call_at: float | None = None
+        # Skill batches run in parallel (Send), so the throttle clock and the counters are shared
+        # between threads. The lock spaces out request starts; requests themselves still overlap.
+        self._lock = threading.Lock()
 
     @property
     def model(self) -> BaseChatModel:
@@ -147,7 +151,8 @@ class LLMGateway:
                 self._primary_broken = isinstance(exc, (LLMSetupError, LLMDailyQuotaError))
                 note = " It is used for the rest of the run." if self._primary_broken else ""
                 print(f"   LLM: {str(exc).rstrip('.')}. Trying the fallback model {self.fallback_name}.{note}")
-        self.fallback_uses += 1
+        with self._lock:
+            self.fallback_uses += 1
         return call(self.fallback_model)
 
     def _structured(self, model: BaseChatModel, schema: type[T], messages: list[BaseMessage]) -> T:
@@ -190,8 +195,9 @@ class LLMGateway:
             raise LLMError(f"LLM call failed ({type(exc).__name__}): {str(exc)[:200]}") from None
 
     def _send_once(self, send: Callable[[], Any]) -> Any:
-        self._throttle()
-        self.calls += 1
+        with self._lock:
+            self._throttle()
+            self.calls += 1
         return send()
 
     def _throttle(self) -> None:

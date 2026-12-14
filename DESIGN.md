@@ -43,7 +43,7 @@ There is also a **live interview walkthrough**: the agent will be run on a role 
 
 ### 1.5 Out of scope (do NOT build)
 - Deployment, Docker (the web UI of Extra C runs locally only)
-- LangGraph `Send` API / parallel batch analysis (mention as "what's next" in the write-up)
+- ~~LangGraph `Send` API / parallel batch analysis~~ (built after M12 as a good-to-have; see 5.10 and D12)
 - Long-term memory / LangGraph `Store`
 - Scraping any website, any job source other than Adzuna
 - Currency conversion, vector databases, RAG, agents frameworks other than LangGraph/LangChain
@@ -86,7 +86,7 @@ LLM_MIN_INTERVAL_SECONDS=0   # raise (e.g. 6) if the free tier limits requests p
 
 ### 3.1 Design principles
 1. **Code computes, the LLM interprets.** Counts, medians, quartiles, shares, skill frequencies, dedupe, salary normalisation, confidence levels and the hiring outlook label are computed in Python. The LLM does understanding (intake, relevance, skill extraction) and writing (summary, insight wording, outlook reason).
-2. **Decisions are edges.** Every branch and loop (clarify, tool loop, broaden, validate-retry) is a visible node plus conditional edge. Per-batch iteration inside `analyze_batches` is the one deliberate exception (see decision D12).
+2. **Decisions are edges.** Every branch and loop (clarify, tool loop, broaden, validate-retry) is a visible node plus conditional edge, and the skill batches are parallel graph branches created with `Send` (see decision D12).
 3. **Raw postings live in state, not in message history.** Messages carry short summaries only.
 4. **Every failure path ends in a brief or a clear message, never a stack trace.**
 5. **Untrusted text.** Job posting text is data, never instructions. It is delimited in prompts, and output is constrained by schemas.
@@ -125,7 +125,11 @@ route_enough
   v
 compute_stats          (code)
   v
-analyze_batches        (LLM per batch of 25, merged in code)
+fan_out_batches        (conditional edge: one Send per batch of 25)
+  v  v  v
+analyze_batch x N      (parallel branches: LLM per batch)
+  v
+merge_skills           (fan-in: reducers merged the branches; code counts)
   v
 synthesize_brief <-----------------+      (LLM -> BriefDraft; code assembles Brief)
   v                                |
@@ -148,7 +152,8 @@ route_after_validate               |
 | `filter_relevance` | LLM (structured) + code fallback | jobs_unique, request | jobs_relevant |
 | `broaden_search` | code | broaden_count, search_plan | broaden_count, broaden_level, broaden_log, tool_call_count reset, messages (new instruction) |
 | `compute_stats` | code | jobs_relevant | stats |
-| `analyze_batches` | LLM per batch + code merge | jobs_relevant | skill_findings, batches_failed |
+| `analyze_batch` (x N, via `Send`) | LLM for one batch | its batch only | skill_findings, batches_failed, skills_analysed (all reducers) |
+| `merge_skills` | code | skill_findings, skills_analysed | counts |
 | `synthesize_brief` | LLM (structured) + code assembly | stats, skill_findings, request | brief_draft, brief, attempts |
 | `validate_brief` | code | brief, stats | validation_errors |
 | `finalize` | code | everything | final_brief, markdown, files written |
@@ -389,13 +394,14 @@ Deterministic ladder, so behaviour is predictable and explainable:
 - Increment `broaden_count`, reset `tool_call_count`, append a new `HumanMessage` to `messages` describing the new plan, then go back to `agent_fetch`. Previously fetched postings stay in `jobs_raw`; dedupe handles overlap.
 - If broadening changed the meaning of the request (for example city to state), the brief's run notes and summary must say so.
 
-### 5.10 `analyze_batches`
-- Split `jobs_relevant` into batches of `BATCH_SIZE` (25). Always batch (the spec requires batching above 200).
-- For each batch, one LLM call with structured output `list[PostingSkills]`: skills explicitly present in each description (no inference), canonical names, no soft skills such as "communication" or "teamwork".
-- Each batch is wrapped in try/except: retry once; if it still fails, skip it, increment `batches_failed`, add an entry to `errors`.
-- **Merge in code:** normalise names via the alias map in `stats.py` (lowercase, strip punctuation, map "postgres" and "postgresql" together, "js" to "javascript", "k8s" to "kubernetes", etc.), then count **once per posting** (use a set per posting). Compute `count` and `share = count / n_analysed`.
+### 5.10 Skill analysis: `fan_out_batches` -> `analyze_batch` (parallel, `Send`) -> `merge_skills`
+- `fan_out_batches` is the conditional edge after `compute_stats`. It splits the postings into batches of `BATCH_SIZE` (25) and returns one `Send("analyze_batch", {batch, number, total})` per batch, so the batches run as **parallel graph branches**. Always batch (the spec requires batching above 200). With no postings it routes straight to `merge_skills`.
+- Each `analyze_batch` branch receives only its own batch, makes one LLM call with structured output `list[PostingSkills]`: skills explicitly present in each description (no inference), canonical names, no soft skills such as "communication" or "teamwork".
+- A failing batch is retried once inside its branch; if it still fails, the branch returns `batches_failed: 1` and an entry in `errors`, and the run continues.
+- **Fan-in through reducers:** `skill_findings` appends, `batches_failed` and `skills_analysed` add up. `merge_skills` runs once after all branches and records the counts.
+- **Merge in code:** normalise names via the alias map in `stats.py` (lowercase, strip punctuation, map "postgres" and "postgresql" together, "js" to "javascript", "k8s" to "kubernetes", etc.), then count **once per posting** (use a set per posting). Compute `count` and `share = count / n_analysed`. Ties are ordered by name, so the result does not depend on which branch finished first.
 - Hard cap: if `n_relevant > MAX_POSTINGS_ANALYSED` (400), sample randomly with a fixed seed and record the sampling in run notes.
-- Sequential calls by default.
+- The LLM gateway is shared by the branches, so its throttle and call counters are guarded by a lock: request starts stay `LLM_MIN_INTERVAL_SECONDS` apart, and the requests themselves overlap.
 
 ### 5.11 `synthesize_brief`
 - LLM input: a compact JSON of computed stats, top skills, top titles, assumptions, broaden log, and warnings (never raw postings).
@@ -536,7 +542,7 @@ The brief shows the signals that decided the label (`HiringOutlook.basis`). The 
 | D9 | 1 to 14 relevant postings | Normal brief, all Low confidence, outlook chosen with thin-evidence reason | Still useful to the CSM, honestly labelled |
 | D10 | Duplicate rule | By id, then by (company, title, location) | Same role in two cities is two postings |
 | D11 | Skills confidence cap | Medium | Descriptions are truncated snippets |
-| D12 | Per-batch loop inside one node | Sequential in-node loop with per-batch try/except | Batch iteration is not a routing decision; simpler and robust. `Send` parallelism is "what's next" |
+| D12 | Batch analysis | Parallel branches with `Send`, merged by reducers (changed after M12; first built as a sequential loop inside one node) | The assignment lists `Send` as a good-to-have; the fan-out is visible in the graph, batches no longer wait for each other, and a failed batch still only affects its own branch |
 | D13 | Salary period / currency | Annual, currency of the search country, no conversion | One search maps to one country; avoids silent FX errors |
 | D14 | Region-level locations ("Texas") | Ask scope (whole region or a city) once | Matches the assignment's own ambiguity example |
 | D15 | Confidence, counts, salary, skills in final brief | Computed by code | Traceability and no hallucinated numbers |
@@ -679,4 +685,4 @@ Each milestone ends with: tests pass, a short summary of what was built, a git c
 - How confidence is derived and why skills are capped at Medium
 - How the hiring outlook is inferred, and its limits
 - Failure modes: truncated descriptions, predicted salaries, LLM relevance mistakes, in-memory checkpointer, zero-data policy (D8)
-- What's next: `Send` parallel batches, persistent checkpointer, `Store` for preferences, a second job source, UI
+- What's next: persistent checkpointer, `Store` for preferences, a second job source, UI

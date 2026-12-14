@@ -184,3 +184,16 @@ def test_after_a_daily_quota_the_fallback_answers_every_later_call() -> None:
     for _ in range(3):
         gw.call_structured(IntakeResult, [])
     assert gw.calls == 4 and gw.fallback_uses == 3  # the main model was tried once, then skipped
+
+
+def test_the_call_counter_is_exact_when_batches_call_in_parallel() -> None:
+    # Skill batches run as parallel Send branches, all through one gateway.
+    import threading
+
+    gateway = LLMGateway("fake:model", wait=wait_none())
+    threads = [threading.Thread(target=lambda: [gateway._send_once(lambda: None) for _ in range(50)]) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert gateway.calls == 400

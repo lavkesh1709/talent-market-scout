@@ -2,6 +2,7 @@
 
 import json
 import re
+import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -55,10 +56,15 @@ class FakeGateway:
         # relevance: a predicate on each title (default: every title is relevant), or an exception to raise
         self.relevance = relevance
         self.relevance_calls = 0
-        # skills: posting text -> skills found (default: none); the first `skill_failures` calls raise LLMError
+        # skills: posting text -> skills found (default: none).
+        # skill_failures: the first N calls for batch 1 (the batch holding posting "j0") raise LLMError.
+        # Tied to one batch, not to "the first calls", because batches run in parallel (Send) and
+        # their order is not fixed.
         self.skills = skills or (lambda text: [])
         self.skill_failures = skill_failures
         self.skill_calls = 0
+        self._batch1_calls = 0
+        self._lock = threading.Lock()
         # drafts: scripted BriefDrafts in order; when they run out, a valid draft built from the input
         self.drafts = list(drafts or [])
         self.brief_prompts: list[list[BaseMessage]] = []
@@ -68,9 +74,12 @@ class FakeGateway:
             self.plan_calls += 1
             return self.plan
         if schema is BatchSkills:
-            self.skill_calls += 1
-            if self.skill_calls <= self.skill_failures:
-                raise LLMError("The model did not return a valid BatchSkills.")
+            with self._lock:
+                self.skill_calls += 1
+                if "id: j0 |" in messages[-1].content:
+                    self._batch1_calls += 1
+                    if self._batch1_calls <= self.skill_failures:
+                        raise LLMError("The model did not return a valid BatchSkills.")
             postings = re.findall(r"^id: (\S+) \| title: .*\ntext: (.*)$", messages[-1].content, flags=re.M)
             return BatchSkills(postings=[PostingSkills(job_id=i, skills=self.skills(text)) for i, text in postings])
         if schema is BriefDraft:

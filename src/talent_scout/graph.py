@@ -13,7 +13,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from talent_scout import models
-from talent_scout.nodes.analyze import analyze_batches
+from talent_scout.nodes.analyze import analyze_batch, fan_out_batches, merge_skills
 from talent_scout.nodes.approve import approve_plan
 from talent_scout.nodes.brief import synthesize_brief
 from talent_scout.nodes.clarify import ask_user
@@ -55,7 +55,8 @@ def build_graph(checkpointer: BaseCheckpointSaver | None = None, review_plan: bo
     builder.add_node("filter_relevance", filter_relevance)
     builder.add_node("broaden_search", broaden_search)
     builder.add_node("compute_stats", compute_stats)
-    builder.add_node("analyze_batches", analyze_batches)
+    builder.add_node("analyze_batch", analyze_batch)
+    builder.add_node("merge_skills", merge_skills)
     builder.add_node("synthesize_brief", synthesize_brief)
     builder.add_node("validate_brief", validate_brief)
     builder.add_node("finalize", finalize)
@@ -85,8 +86,11 @@ def build_graph(checkpointer: BaseCheckpointSaver | None = None, review_plan: bo
     # The broaden loop is this edge back into the fetch loop (at most MAX_BROADEN_RETRIES times).
     builder.add_edge("broaden_search", "agent_fetch")
 
-    builder.add_edge("compute_stats", "analyze_batches")
-    builder.add_edge("analyze_batches", "synthesize_brief")
+    # Fan-out: one parallel analyze_batch branch per batch of 25 postings (Send API);
+    # fan-in: merge_skills runs once, after all branches, with their results merged by reducers.
+    builder.add_conditional_edges("compute_stats", fan_out_batches, ["analyze_batch", "merge_skills"])
+    builder.add_edge("analyze_batch", "merge_skills")
+    builder.add_edge("merge_skills", "synthesize_brief")
     builder.add_edge("synthesize_brief", "validate_brief")
     # Decision 3: brief passes the checks, or retry with the errors (at most MAX_BRIEF_ATTEMPTS).
     builder.add_conditional_edges("validate_brief", route_after_validate, ["synthesize_brief", "finalize"])

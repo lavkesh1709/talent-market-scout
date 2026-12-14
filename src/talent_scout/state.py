@@ -66,10 +66,13 @@ class State(TypedDict, total=False):
     # ---- analysis ----
     # Computed statistics (code only): demand, employers, recency, salary.
     stats: MarketStats
-    # Per-posting skills extracted by the LLM; merged and counted by code.
-    skill_findings: list[PostingSkills]
-    # Analysis batches skipped after a failed retry; shown in run notes.
-    batches_failed: int
+    # Per-posting skills extracted by the LLM; merged and counted by code. Appended (reducer):
+    # the skill batches run as parallel branches (Send), and each branch adds its own findings.
+    skill_findings: Annotated[list[PostingSkills], add]
+    # Analysis batches skipped after a failed retry; shown in run notes. Summed (reducer): each branch adds 0 or 1.
+    batches_failed: Annotated[int, add]
+    # Postings in batches that succeeded (skills shares divide by this). Summed over the parallel branches.
+    skills_analysed: Annotated[int, add]
 
     # ---- brief ----
     # Latest LLM draft (wording, metric refs, title, outlook); kept so a retry can see what failed.

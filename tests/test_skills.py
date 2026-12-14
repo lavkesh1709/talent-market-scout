@@ -9,7 +9,10 @@ from conftest import load_fixture
 from fakes import FakeGateway
 from talent_scout import config, llm, stats
 from talent_scout.models import Job, PostingSkills
-from talent_scout.nodes.analyze import analyze_batches, keep_batch_ids, split
+from langgraph.graph import END, START, StateGraph
+
+from talent_scout.nodes.analyze import analyze_batch, fan_out_batches, keep_batch_ids, merge_skills, split
+from talent_scout.state import State
 from talent_scout.prompts import SKILLS_SYSTEM, SKILLS_USER
 from talent_scout.tools.adzuna_client import map_results
 
@@ -115,7 +118,18 @@ def test_unknown_or_repeated_ids_from_the_model_are_cleaned() -> None:
     assert cleaned == [found("j0", "SQL", "Excel")]
 
 
-# ---------- analyze_batches node ----------
+# ---------- parallel batches: fan_out_batches -> analyze_batch (Send) -> merge_skills ----------
+
+
+def analyze_batches(state: dict) -> dict:
+    """Run the real fan-out / fan-in wiring of graph.py on its own, and return the final state."""
+    builder = StateGraph(State)
+    builder.add_node("analyze_batch", analyze_batch)
+    builder.add_node("merge_skills", merge_skills)
+    builder.add_conditional_edges(START, fan_out_batches, ["analyze_batch", "merge_skills"])
+    builder.add_edge("analyze_batch", "merge_skills")
+    builder.add_edge("merge_skills", END)
+    return builder.compile().invoke(state)
 
 
 def keyword_skills(text: str) -> list[str]:
@@ -127,7 +141,7 @@ def keyword_skills(text: str) -> list[str]:
 def test_node_batches_counts_and_records_postings_analysed() -> None:
     fake = use(FakeGateway([], skills=keyword_skills))
     out = analyze_batches({"jobs_relevant": jobs(60), "counts": {"relevant": 60}})
-    assert fake.skill_calls == 3 and out["batches_failed"] == 0 and "errors" not in out
+    assert fake.skill_calls == 3 and out.get("batches_failed", 0) == 0 and not out["errors"]
     assert out["counts"] == {"relevant": 60, "analysed": 60, "skills_analysed": 60}
     counts = stats.skill_counts(out["skill_findings"], 60)
     assert [(c.skill, c.count) for c in counts] == [("Power BI", 60), ("SQL", 60)]
@@ -137,7 +151,7 @@ def test_more_than_200_postings_are_analysed_in_batches_and_merged() -> None:
     # Assignment edge case: over 200 postings. 250 -> 10 batches of 25, each skill counted once per posting.
     fake = use(FakeGateway([], skills=keyword_skills))
     out = analyze_batches({"jobs_relevant": jobs(250), "counts": {"relevant": 250}})
-    assert fake.skill_calls == 10 and out["batches_failed"] == 0
+    assert fake.skill_calls == 10 and out.get("batches_failed", 0) == 0
     assert out["counts"]["analysed"] == 250 and out["counts"]["skills_analysed"] == 250
     counts = stats.skill_counts(out["skill_findings"], 250)
     assert [(c.skill, c.count, c.share) for c in counts] == [("Power BI", 250, 1.0), ("SQL", 250, 1.0)]
@@ -146,7 +160,7 @@ def test_more_than_200_postings_are_analysed_in_batches_and_merged() -> None:
 def test_a_batch_that_fails_once_is_retried() -> None:
     fake = use(FakeGateway([], skills=keyword_skills, skill_failures=1))
     out = analyze_batches({"jobs_relevant": jobs(30)})
-    assert out["batches_failed"] == 0 and fake.skill_calls == 3  # batch 1: fail + retry, batch 2: ok
+    assert out.get("batches_failed", 0) == 0 and fake.skill_calls == 3  # batch 1: fail + retry, batch 2: ok
     assert out["counts"]["skills_analysed"] == 30
 
 
@@ -187,3 +201,24 @@ def test_ai_family_variants_merge_and_count_once_per_posting() -> None:
     counts = {c.skill: c.count for c in stats.skill_counts(findings, n_analysed=4)}
     assert counts == {"Artificial Intelligence": 2, "Natural Language Processing": 2, "Large Language Models": 2,
                       "Generative AI": 1, ".NET": 1}
+
+
+def test_batches_really_run_at_the_same_time() -> None:
+    # The first posting of each of the 2 batches waits until the other batch has reached it too.
+    # One after the other, the first batch would wait alone and the barrier would time out
+    # (a crash, not an LLMError); in parallel both arrive and both pass.
+    import threading
+
+    both_started = threading.Barrier(2, timeout=5)
+
+    def skills(text: str) -> list[str]:
+        if text.startswith("FIRST"):
+            both_started.wait()
+        return keyword_skills(text)
+
+    postings = jobs(50)
+    for first in (postings[0], postings[25]):
+        first.description = "FIRST " + first.description
+    use(FakeGateway([], skills=skills))
+    out = analyze_batches({"jobs_relevant": postings})
+    assert out["counts"]["skills_analysed"] == 50 and not out["errors"]
