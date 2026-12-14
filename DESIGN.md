@@ -496,7 +496,7 @@ Each signal tests one phrase of the client's label definitions (thresholds in `c
 | Very high demand | Adzuna's `count` (total matching ads, largest search before broadening) is 1,000 or more | "high demand" |
 | Current demand | 50% or more posted in the last 14 days, with at least 15 postings | strong demand |
 | Many employers | 10 or more employers and the top 5 hold at most 50% | "many employers chasing the same profile" |
-| Long open | 40% or more older than 30 days; **not measured** when the search window is 30 days or less (the default window is 60 days so it can be measured) | "long time-to-hire" |
+| Long open | 40% or more older than 30 days, **counted among postings from the last 60 days only** (a broadened 120-day or unlimited window would add old postings by its length alone); **not measured** when the search window is 30 days or less (the default window is 60 days so it can be measured) | "long time-to-hire" |
 | Demanding profile | 3 or more skills each in over 40% of postings (weak: snippets under-count skills) | "scarce talent" (proxy) |
 
 Rule:

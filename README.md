@@ -108,7 +108,7 @@ What protects the quotas on a public link: `APP_PASSWORD` turns on a password sc
 ## Tests
 
 ```bash
-pytest                                # 370 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
+pytest                                # 371 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
                                       # (the 12 web-UI tests are skipped if streamlit is not installed)
 python scripts/run_matrix.py          # LIVE: 18 varied requests with scripted answers -> docs/run_matrix_results.md
 python scripts/make_samples.py        # LIVE: regenerates samples/ (add 1 or 2 to redo one sample)
@@ -132,7 +132,7 @@ DESIGN.md section 11 lists 24 cases; each has a test or a run-matrix case. The m
 - **Descriptions are truncated, so skills are under-counted.** Adzuna returns only the first 500 characters of each description, mostly company boilerplate. In 62 real "Data Analyst, Bangalore" postings, SQL appears in the snippet text of only 6. Skill shares are lower bounds, and skills confidence is never High.
 - **Non-annual salaries are dropped, not converted.** A genuinely low annual salary, such as a part-time role, below the floor is also left out. The brief says how many figures were left out.
 - **Predicted salaries are excluded, so pay coverage is often low.** About 5 to 10% of Indian postings state a salary. Most US salaries are Adzuna estimates, which we exclude.
-- **The hiring outlook uses demand data only.** Postings show how many employers are hiring, not how many candidates exist, and there is no pay benchmark to tell whether pay is competitive or premium. Code decides the label with a fixed rule (DESIGN.md 7.5) from demand volume, Adzuna's total matching ads, recency, employer spread, long-open share and skill strictness, and the brief lists the signals that decided it. The thresholds are judgement calls, not tuned on time-to-hire data. Searches cover the last 60 days by default, so that the share of postings open longer than 30 days (a time-to-hire signal) can be measured; in a 30-day search it would always be 0%. Most large markets still come out "Competitive", which matches the definition (many employers chasing the same profile).
+- **The hiring outlook uses demand data only.** Postings show how many employers are hiring, not how many candidates exist, and there is no pay benchmark to tell whether pay is competitive or premium. Code decides the label with a fixed rule (DESIGN.md 7.5) from demand volume, Adzuna's total matching ads, recency, employer spread, long-open share and skill strictness, and the brief lists the signals that decided it. The thresholds are judgement calls, not tuned on time-to-hire data. Searches cover the last 60 days by default, so that the share of postings open longer than 30 days (a time-to-hire signal) can be measured; in a 30-day search it would always be 0%. That share is counted only among postings from the last 60 days, so a broadened search (120 days or no limit) does not look "long time-to-hire" just because it reaches further back. Most large markets still come out "Competitive", which matches the definition (many employers chasing the same profile).
 - **`MemorySaver` is in-memory.** A paused run is lost if the process exits.
 - **There is a single job source.** Adzuna covers 19 countries; any other location ends with a clear message.
 - **There is no currency conversion.** Salaries are in the search country's currency. If the user asks for another currency, the brief says it was not converted.

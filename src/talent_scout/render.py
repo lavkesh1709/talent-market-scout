@@ -48,7 +48,7 @@ def render_stats(s: MarketStats, skills: list[SkillCount], n_analysed: int) -> l
              f"- Relevant postings: {s.n_relevant} (of {s.n_unique} unique, {s.n_found} found)"]
     if s.median_age_days is not None:
         lines.append(f"- Median posting age: {s.median_age_days:g} days; posted in the last 14 days: {percent(s.share_posted_last_14d)}; "
-                     f"older than 30 days: {percent(s.share_older_30d)}")
+                     f"older than 30 days (of those from the last 60): {percent(s.share_older_30d)}")
     sal = s.salary
     if sal.median is not None:
         lines.append(f"- Salary ({sal.currency} a year, {sal.n_disclosed} disclosed): median {money(sal.median)}, "

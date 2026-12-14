@@ -305,3 +305,14 @@ def test_a_requested_work_mode_is_flagged_as_not_filtered() -> None:
         "so these figures cover postings of every work mode."]
     assert stats_warnings(0, None, "INR", work_mode="any") == []
     assert stats_warnings(0, None, "INR", work_mode=None) == []
+
+
+def test_long_open_share_counts_only_the_last_60_days() -> None:
+    # A broadened search (120 days or no limit) adds old postings by its length alone: they must not count.
+    recent = [job(i, days_old=d) for i, d in enumerate([5, 10, 20, 40, 50])]   # 2 of 5 older than 30 days
+    older = [job(10 + i, days_old=d) for i, d in enumerate([70, 90, 110, 200])]  # outside the 60-day window
+    m60 = stats.market_stats(recent, {}, "INR", NOW)
+    m_broad = stats.market_stats(recent + older, {}, "INR", NOW)
+    assert m60.share_older_30d == m_broad.share_older_30d == 0.4
+    assert m_broad.median_age_days == 50.0  # other recency stats still use every dated posting
+    assert stats.market_stats(older, {}, "INR", NOW).share_older_30d is None  # nothing recent: not measured

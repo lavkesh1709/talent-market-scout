@@ -132,7 +132,7 @@ class MarketStats(BaseModel):
     share_posted_last_14d: float | None = Field(description="Share of dated postings from the last 14 days, 0 to 1")
     # The next two are needed by section 7.2 ("postings without a date are ... counted") and 7.5 (outlook signal).
     share_older_30d: float | None = Field(
-        default=None, description="Share of dated postings older than 30 days, 0 to 1 (long-open roles)"
+        default=None, description="Among dated postings from the last 60 days, the share older than 30 days, 0 to 1 (long-open roles)"
     )
     n_undated: int = Field(default=0, description="Relevant postings without a usable date, excluded from recency stats")
     # Outlook signals (section 7.5): how many employers compete, and the market size Adzuna reports.

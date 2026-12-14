@@ -215,6 +215,13 @@ def count_employers(jobs: list[Job]) -> int:
     return len({key for key in (normalise_company(job.company) for job in jobs) if key})
 
 
+def long_open_share(ages: list[float]) -> float | None:
+    """Share of postings older than 30 days, among postings from the last 60 days only, so the share
+    means the same whether the search window was 60 days, 120 days (broadened) or unlimited."""
+    in_window = [a for a in ages if a <= config.LONG_OPEN_WINDOW_DAYS]
+    return share(sum(a > config.LONG_OPEN_DAYS for a in in_window), len(in_window)) if in_window else None
+
+
 def market_stats(jobs: list[Job], counts: dict[str, int], currency: str, now: datetime,
                  market_total: int | None = None) -> MarketStats:
     """All demand and salary statistics for the relevant postings."""
@@ -228,7 +235,7 @@ def market_stats(jobs: list[Job], counts: dict[str, int], currency: str, now: da
         employer_concentration_top5=concentration,
         median_age_days=_round(median(ages), 1),
         share_posted_last_14d=share(sum(a <= config.RECENT_DAYS for a in ages), len(ages)) if ages else None,
-        share_older_30d=share(sum(a > config.LONG_OPEN_DAYS for a in ages), len(ages)) if ages else None,
+        share_older_30d=long_open_share(ages),
         n_undated=undated,
         n_employers=count_employers(jobs),
         market_total=market_total,
@@ -317,7 +324,8 @@ def hiring_outlook(sig: dict[str, Any]) -> tuple[OutlookLabel, list[str]]:
     else:
         label = "Competitive"
     if older is None:
-        fired.append(f"time-to-hire not measured: the search covered only the last {config.LONG_OPEN_DAYS} days or less")
+        fired.append(f"time-to-hire not measured: it needs a search window over {config.LONG_OPEN_DAYS} days "
+                     f"and dated postings from the last {config.LONG_OPEN_WINDOW_DAYS} days")
     return label, fired
 
 
