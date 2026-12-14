@@ -266,3 +266,16 @@ def test_an_llm_failure_mid_run_gives_the_cli_a_clear_message(monkeypatch: pytes
     code = cli.main(["Data", "Analyst,", "Bangalore"])
     out = capsys.readouterr()
     assert code != 0 and "LLM quota exhausted" in (out.out + out.err) and "Traceback" not in (out.out + out.err)
+
+
+# ---------- consistency: the same input gives the same brief every time ----------
+
+def test_the_same_request_gives_the_same_brief_every_time(adzuna: list, outputs_in_tmp: Path) -> None:
+    """Parallel branches finish in any order; reducers and code-only stats must not care."""
+    briefs = []
+    for run in range(3):
+        use(FakeGateway([intake_result()], tool_replies=[tool_call("data analyst")],
+                        skills=lambda text: ["SQL", "Excel"] if "| 1" in text else ["SQL"]))
+        result = quietly(build_graph().invoke, {"raw_request": "Data Analyst, Bangalore"}, thread(f"same{run}"))
+        briefs.append(result["final_brief"].model_dump(mode="json"))
+    assert briefs[0] == briefs[1] == briefs[2]

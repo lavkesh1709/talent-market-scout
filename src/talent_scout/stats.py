@@ -155,11 +155,6 @@ def clean_salaries(jobs: list[Job], currency: str) -> tuple[list[float], int, in
     return kept, dropped, not_annual, len(predicted)
 
 
-def disclosed_salaries(jobs: list[Job], currency: str) -> list[float]:
-    """The salaries behind every salary figure in the brief; the salary band uses these too."""
-    return clean_salaries(jobs, currency)[0]
-
-
 def salary_stats(jobs: list[Job], currency: str) -> SalaryStats:
     kept, dropped, not_annual, n_predicted = clean_salaries(jobs, currency)
     return SalaryStats(
