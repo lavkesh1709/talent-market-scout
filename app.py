@@ -19,7 +19,6 @@ import contextlib
 import hmac
 import io
 import os
-import threading
 import uuid
 from typing import Any
 
@@ -27,6 +26,7 @@ import streamlit as st
 from langgraph.types import Command
 
 from talent_scout import config
+from talent_scout.concurrency import RUN_LOCK
 from talent_scout.config import ConfigError, Settings, load_settings
 from talent_scout.graph import build_graph
 from talent_scout.llm import LLMError, gateway_from_settings, set_gateway
@@ -91,12 +91,6 @@ def runs_left() -> int | None:
     return max(0, config.MAX_RUNS_PER_SESSION - st.session_state.get("runs", 0))
 
 
-@st.cache_resource
-def run_lock() -> threading.Lock:
-    """One lock for the whole server process: the LLM gateway and Adzuna client are shared."""
-    return threading.Lock()
-
-
 # ---------- running the graph ----------
 
 
@@ -127,7 +121,7 @@ class LiveLog(io.StringIO):
 def advance(value: object) -> None:
     """One graph step: run until the next pause or the end; keep the node status lines as a log."""
     s = st.session_state
-    lock = run_lock()
+    lock = RUN_LOCK  # one run at a time per server process (concurrency.py)
     if not lock.acquire(blocking=False):
         s.error = "Another run is in progress on this server. Click 'New request' and try again in a minute."
         return

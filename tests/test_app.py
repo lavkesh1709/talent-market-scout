@@ -157,3 +157,50 @@ def test_cloud_secrets_reach_the_environment_without_overwriting_it(wired: list,
     assert os.environ["SCOUT_TEST_SECRET"] == "from-secrets"
     assert os.environ["SCOUT_TEST_KEEP"] == "from-environment"
     monkeypatch.delenv("SCOUT_TEST_SECRET")
+
+
+# ---------- error paths in the UI ----------
+
+
+def test_an_llm_failure_is_shown_and_new_request_starts_over(wired: list, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("APP_PASSWORD", raising=False)
+
+    class Broken(FakeGateway):
+        def call_structured(self, schema, messages):  # type: ignore[override]
+            raise llm_module.LLMError("LLM quota exhausted for today.")
+
+    use_fake(monkeypatch, Broken([]))
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    at.text_input[0].input("Data Analyst, Bangalore")
+    submit(at, "Start")
+    assert at.error[0].value == "Stopped: LLM quota exhausted for today."  # a message, never a stack trace
+
+    submit(at, "New request")
+    assert [t.label for t in at.text_input] == ["Hiring request"] and not at.error
+
+
+def test_a_second_run_while_one_is_in_progress_is_turned_away(wired: list, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("APP_PASSWORD", raising=False)
+    use_fake(monkeypatch, FakeGateway([intake_result()]))
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    from talent_scout.concurrency import RUN_LOCK as lock  # the one process-wide lock the page uses
+
+    assert lock.acquire(blocking=False)
+    try:
+        at.text_input[0].input("Data Analyst, Bangalore")
+        submit(at, "Start")
+        assert "Another run is in progress" in at.error[0].value and wired == []
+    finally:
+        lock.release()
+
+
+def test_a_no_data_brief_shows_why_there_is_no_outlook(wired: list, monkeypatch: pytest.MonkeyPatch,
+                                                       outputs_in_tmp: Path) -> None:
+    monkeypatch.delenv("APP_PASSWORD", raising=False)
+    nothing = FakeGateway([intake_result()])  # the model never calls the search tool: zero postings
+    use_fake(monkeypatch, nothing)
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    at.text_input[0].input("Data Analyst, Bangalore")
+    submit(at, "Start")
+    submit(at, "Run the search")
+    assert at.info[0].value == "No hiring outlook: too few relevant postings to judge this market."

@@ -108,8 +108,8 @@ What protects the quotas on a public link: `APP_PASSWORD` turns on a password sc
 ## Tests
 
 ```bash
-pytest                                # 368 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
-                                      # (the 9 web-UI tests are skipped if streamlit is not installed)
+pytest                                # 401 tests, no network: Adzuna is replayed from fixtures/, the LLM is a fake
+                                      # (the 12 web-UI tests are skipped if streamlit is not installed)
 python scripts/run_matrix.py          # LIVE: 18 varied requests with scripted answers -> docs/run_matrix_results.md
 python scripts/make_samples.py        # LIVE: regenerates samples/ (add 1 or 2 to redo one sample)
 ```
