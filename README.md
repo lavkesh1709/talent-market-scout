@@ -120,6 +120,7 @@ DESIGN.md section 11 lists 24 cases; each has a test or a run-matrix case. The m
 - `MarketStats` has two extra fields the rules need: `share_older_30d` (an outlook signal) and `n_undated`.
 - An unsupported country is replaced only by a place the user names. In testing, the model answered "idk" for "Data Analyst, Lagos" by searching London, so code now reverts such a swap.
 - A skills insight is required only when some skills were found; nursing snippets, for example, often name none.
+- "Skills to ask for" lists at most the 5 most frequent skills seen in 2 or more postings; the full table stays in the brief.
 - `Brief.skill_counts` (with a skills table in the Markdown) was added so every skill figure in the text can be checked.
 - Relevance always keeps titles that are plainly the requested role, whatever the LLM answers, and is judged against the user's role only, never against titles added by broadening.
 - Extra A is switched on by `build_graph(review_plan=True)`, as the CLI does. Approval is sent as the string `"approved"`: in LangGraph 1.2, `Command(resume=None)` counts as no answer.

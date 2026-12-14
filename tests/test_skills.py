@@ -82,6 +82,13 @@ def test_recommendations_need_at_least_two_postings() -> None:
     assert stats.recommendable_skills(counts) == ["SQL"]
 
 
+def test_recommendations_keep_the_five_most_frequent() -> None:
+    skills = ["SQL", "Python", "Excel", "Tableau", "Power BI", "R", "SAS"]
+    # posting i names the first 7-i skills: SQL in 7 postings, Python 6, ... R 2 (eligible but cut), SAS 1
+    counts = stats.skill_counts([found(str(i), *skills[: 7 - i]) for i in range(7)], n_analysed=7)
+    assert stats.recommendable_skills(counts) == ["SQL", "Python", "Excel", "Tableau", "Power BI"]
+
+
 # ---------- batching helpers ----------
 
 

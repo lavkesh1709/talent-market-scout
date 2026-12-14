@@ -66,6 +66,7 @@ OUTLIER_LOW_FACTOR = 0.2   # drop salaries below 0.2x the median
 OUTLIER_HIGH_FACTOR = 5.0  # drop salaries above 5x the median
 TOP_SKILLS_KEPT = 15
 MIN_POSTINGS_FOR_SKILL_RECOMMENDATION = 2
+MAX_RECOMMENDED_SKILLS = 5  # a job description leads with a few skills; the full table stays in the brief
 STRICT_SKILL_SHARE = 0.4   # outlook signal: skills in more than 40% of postings
 LONG_OPEN_DAYS = 30        # outlook signal: postings older than this
 RECENT_DAYS = 14           # demand stat: share posted in the last 14 days

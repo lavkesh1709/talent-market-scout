@@ -334,8 +334,9 @@ def skill_counts(findings: list[PostingSkills], n_analysed: int) -> list[SkillCo
 
 
 def recommendable_skills(counts: list[SkillCount]) -> list[str]:
-    """Skills for the recommendations: only those seen in at least 2 postings (section 7.3)."""
-    return [c.skill for c in counts if c.count >= config.MIN_POSTINGS_FOR_SKILL_RECOMMENDATION]
+    """Skills for the recommendations: the most frequent 5 of those seen in at least 2 postings (section 7.3)."""
+    eligible = [c.skill for c in counts if c.count >= config.MIN_POSTINGS_FOR_SKILL_RECOMMENDATION]
+    return eligible[:config.MAX_RECOMMENDED_SKILLS]
 
 
 def sample_for_analysis(jobs: list[Job]) -> list[Job]:

@@ -465,7 +465,7 @@ The author's Adzuna key may be on a very small quota (a 25-call trial before act
 - Counts (found, unique, relevant), top employers (top 5 and their share, to flag agency-skewed data), posting age from `created` (median age, share in the last 14 days; postings without a date are excluded from recency stats and counted).
 
 ### 7.3 Skills
-- Counted once per posting; canonical names via alias map; keep top 15; include a skill in recommendations only if it appears in at least 2 postings.
+- Counted once per posting; canonical names via alias map; keep top 15; include a skill in recommendations only if it appears in at least 2 postings, and recommend at most the 5 most frequent (agreed after M11).
 
 ### 7.4 Confidence rules (constants in `config.py`; assigned by code, never by the LLM)
 | Insight type | n used | High | Medium | Low |
